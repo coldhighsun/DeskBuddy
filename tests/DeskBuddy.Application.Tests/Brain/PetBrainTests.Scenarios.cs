@@ -62,6 +62,40 @@ public partial class PetBrainTests
     }
 
     /// <summary>
+    /// A program the user made a rule for holds the pet in the state of the rule while it is in front.
+    /// </summary>
+    [Fact]
+    public void Tick_ProgramWithCustomRule_PetHoldsTheRulesState()
+    {
+        // Arrange
+        _switches.CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)];
+        _foreground.ProcessName = "AcroRd32";
+
+        // Act
+        var state = _brain.Tick();
+
+        // Assert
+        state.Should().Be(PetState.Reading);
+    }
+
+    /// <summary>
+    /// A meeting application wins over a rule of the user for the same program.
+    /// </summary>
+    [Fact]
+    public void Tick_RuleForMeetingApplication_MeetingWins()
+    {
+        // Arrange
+        _switches.CustomRules = [new ScenarioRule("Zoom", PetState.Focus)];
+        _foreground.ProcessName = "Zoom";
+
+        // Act
+        var state = _brain.Tick();
+
+        // Assert
+        state.Should().Be(PetState.Meeting);
+    }
+
+    /// <summary>
     /// The pet keeps quiet during a meeting, however long it waits.
     /// </summary>
     [Fact]

@@ -206,6 +206,12 @@ public sealed record PetSettings
     public IReadOnlyList<string> ChatProcesses { get; init; } = DefaultChatProcesses;
 
     /// <summary>
+    /// Gets the rules the user made: while a named program is in front, the pet holds the state the rule gives. They count
+    /// when the built-in scenarios have nothing to say. Empty by default.
+    /// </summary>
+    public IReadOnlyList<ScenarioRule> CustomRules { get; init; } = [];
+
+    /// <summary>
     /// Returns a copy with every value forced into its allowed range: durations are clamped, unknown choices, blank
     /// pet names and invalid shortcuts fall back to the defaults, and the process list is trimmed, stripped of
     /// <c>.exe</c> and de-duplicated ignoring case; see <see cref="ProcessListRules.Enforce"/> for what
@@ -237,6 +243,7 @@ public sealed record PetSettings
                 : TimeSpan.FromMinutes(Math.Floor(ClockOutTime.TotalMinutes)),
             MeetingProcesses = NormalizeProcessNames(MeetingProcesses),
             ChatProcesses = NormalizeProcessNames(ChatProcesses),
+            CustomRules = ScenarioRule.Normalize(CustomRules),
         };
 
         return normalized;

@@ -230,7 +230,9 @@ public sealed class PetBrain(
             Say(devRemark);
         }
 
-        var ambient = ScenarioCatalog.AmbientRanking.Pick([.. new[] { dev.Ambient, system.Ambient }.OfType<PetState>()]);
+        // The rules of the user only speak when no scenario of the application has anything to hold the pet in.
+        var ambient = ScenarioCatalog.AmbientRanking.Pick([.. new[] { dev.Ambient, system.Ambient }.OfType<PetState>()])
+            ?? system.Custom;
         return (dev.IsDeveloping, ambient);
     }
 

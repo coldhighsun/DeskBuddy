@@ -110,6 +110,7 @@ public class PetSettingsComparerTests
             [nameof(PetSettings.ClockOutTime)] = baseline with { ClockOutTime = baseline.ClockOutTime + TimeSpan.FromMinutes(10) },
             [nameof(PetSettings.MeetingProcesses)] = baseline with { MeetingProcesses = ["x"] },
             [nameof(PetSettings.ChatProcesses)] = baseline with { ChatProcesses = ["x"] },
+            [nameof(PetSettings.CustomRules)] = baseline with { CustomRules = [new ScenarioRule("x", PetState.Focus)] },
         };
         var properties = typeof(PetSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(property => property.Name);
 

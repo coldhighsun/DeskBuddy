@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DeskBuddy.Domain;
 using DeskBuddy.Domain.Settings;
 
 namespace DeskBuddy.Infrastructure.Storage;
@@ -85,6 +86,22 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
         var backupPath = _path + ".bak";
         File.Move(_path, backupPath, overwrite: true);
         logger.LogWarning(cause, "The settings file was unreadable and has been moved to {BackupPath}.", backupPath);
+    }
+
+    /// <summary>
+    /// The shape of one custom rule in the settings file; the state is text so that an unknown name drops only this rule.
+    /// </summary>
+    private sealed record RuleFile
+    {
+        /// <summary>
+        /// Gets the name of the process the rule is for.
+        /// </summary>
+        public string? Process { get; init; }
+
+        /// <summary>
+        /// Gets the name of the state the rule holds the pet in.
+        /// </summary>
+        public string? State { get; init; }
     }
 
     /// <summary>
@@ -225,6 +242,11 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
         public List<string>? HiddenPets { get; init; }
 
         /// <summary>
+        /// Gets the rules that hold the pet in a state while a program is in front.
+        /// </summary>
+        public List<RuleFile?>? CustomRules { get; init; }
+
+        /// <summary>
         /// Creates the file shape from settings.
         /// </summary>
         /// <param name="settings">The settings to store.</param>
@@ -257,6 +279,7 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
                 AutoSwitchPet = settings.AutoSwitchPet,
                 AutoSwitchPetInterval = settings.AutoSwitchPetInterval,
                 HiddenPets = [.. settings.HiddenPets],
+                CustomRules = [.. settings.CustomRules.Select(rule => new RuleFile { Process = rule.Process, State = rule.State.ToString() })],
             };
         }
 
@@ -304,7 +327,25 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
                 AutoSwitchPet = AutoSwitchPet ?? defaults.AutoSwitchPet,
                 AutoSwitchPetInterval = AutoSwitchPetInterval ?? defaults.AutoSwitchPetInterval,
                 HiddenPets = HiddenPets ?? [],
+                CustomRules = ParseCustomRules(),
             };
+        }
+
+        /// <summary>
+        /// Reads the rules one by one: a rule with a missing name, or a state that is unknown or not allowed, is left out
+        /// without spoiling the others or the file.
+        /// </summary>
+        /// <returns>The rules that could be read.</returns>
+        private ScenarioRule[] ParseCustomRules()
+        {
+            return
+            [
+                .. (CustomRules ?? [])
+                    .Where(rule => rule?.Process is not null
+                        && Enum.TryParse<PetState>(rule.State, ignoreCase: true, out var state)
+                        && Enum.IsDefined(state))
+                    .Select(rule => new ScenarioRule(rule!.Process!, Enum.Parse<PetState>(rule.State!, ignoreCase: true))),
+            ];
         }
 
         /// <summary>

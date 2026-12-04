@@ -1,3 +1,5 @@
+using DeskBuddy.Domain.Settings;
+
 namespace DeskBuddy.Domain.Scenarios;
 
 /// <summary>
@@ -14,6 +16,32 @@ public sealed class ScenarioSwitches
     /// Gets or sets the names (see <see cref="PetState"/>) of the scenarios that are switched off.
     /// </summary>
     public IReadOnlyCollection<string> Disabled { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the rules the user made. Replace the whole list rather than changing it, as the pet's thread reads it.
+    /// </summary>
+    public IReadOnlyList<ScenarioRule> CustomRules { get; set; } = [];
+
+    /// <summary>
+    /// Finds the state a rule of the user holds the pet in while a program is in front.
+    /// </summary>
+    /// <param name="foregroundProcess">
+    /// The name of the process owning the foreground window without <c>.exe</c>, or <see langword="null"/> if unknown.
+    /// </param>
+    /// <returns>
+    /// The state of the rule for that program, ignoring case, or <see langword="null"/> if there is none or its scenario is
+    /// switched off.
+    /// </returns>
+    public PetState? MatchCustomRule(string? foregroundProcess)
+    {
+        if (foregroundProcess is null)
+        {
+            return null;
+        }
+
+        var rule = CustomRules.FirstOrDefault(rule => string.Equals(rule.Process, foregroundProcess, StringComparison.OrdinalIgnoreCase));
+        return rule is not null && Allows(rule.State) ? rule.State : null;
+    }
 
     /// <summary>
     /// Tells whether a scenario may be acted out.

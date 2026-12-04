@@ -154,6 +154,22 @@ public class SettingsApplierTests
     }
 
     /// <summary>
+    /// The rules of the user reach the scenario switches the scenarios read them from.
+    /// </summary>
+    [Fact]
+    public async Task Changed_CustomRules_ReachTheScenarioSwitches()
+    {
+        // Arrange
+        _ = new SettingsApplier(_settings, _behavior, _sedentary, _visibility, _chatter, _devActivity, _scenarios, _meeting, _chat, _autoSwitch);
+
+        // Act
+        await _settings.UpdateAsync(s => s with { CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)] }, TestContext.Current.CancellationToken);
+
+        // Assert
+        _scenarios.MatchCustomRule("acrord32").Should().Be(PetState.Reading);
+    }
+
+    /// <summary>
     /// Turning auto-hide off in the settings reaches the visibility rules.
     /// </summary>
     [Fact]
