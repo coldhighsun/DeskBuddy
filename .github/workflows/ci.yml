@@ -96,6 +96,13 @@ jobs:
           # SHA256SUMS.txt lists the hash of every package in the format `sha256sum -c` reads: "<lowercase hash>  <file name>".
           # Its name has no "Setup" in it, so the auto-updater never picks it.
           $packages = @($setup, $withRuntime, $noRuntime)
+          # Fail with a clear message when a package was not produced, instead of a null reference further down.
+          $expected = @("installer (artifacts/installer/DeskBuddy-Setup-*.exe)", "with-runtime zip", "no-runtime zip")
+          for ($i = 0; $i -lt $packages.Count; $i++) {
+            if (-not $packages[$i]) {
+              throw "The release package is missing: $($expected[$i])."
+            }
+          }
           $sums = Join-Path $PWD.Path "artifacts/SHA256SUMS.txt"
           $lines = $packages | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name }
           [System.IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
