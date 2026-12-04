@@ -134,6 +134,7 @@ public sealed class SettingsApplier
         _devActivity.Processes = settings.DevProcesses;
         _scenarios.IsEnabled = settings.ScenariosEnabled;
         _scenarios.Disabled = settings.DisabledScenarios;
+        _scenarios.CustomRules = settings.CustomRules;
         _meeting.Processes = settings.MeetingProcesses;
         _chat.Processes = settings.ChatProcesses;
         _behavior.ClockOutTime = settings.ClockOutTime;

@@ -51,7 +51,7 @@ public sealed class PetSettingsComparer : IEqualityComparer<PetSettings>
                 case string text:
                     hash.Add(text);
                     break;
-                case IEnumerable<string> items:
+                case IEnumerable<object> items:
                     foreach (var item in items)
                     {
                         hash.Add(item);
@@ -68,7 +68,7 @@ public sealed class PetSettingsComparer : IEqualityComparer<PetSettings>
     }
 
     /// <summary>
-    /// Compares two property values, looking at the items when both are lists of names.
+    /// Compares two property values, looking at the items when both are lists (of names or of rules).
     /// </summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
@@ -80,7 +80,7 @@ public sealed class PetSettingsComparer : IEqualityComparer<PetSettings>
             return Equals(left, right);
         }
 
-        if (left is IEnumerable<string> leftItems && right is IEnumerable<string> rightItems)
+        if (left is IEnumerable<object> leftItems && right is IEnumerable<object> rightItems)
         {
             return leftItems.SequenceEqual(rightItems);
         }

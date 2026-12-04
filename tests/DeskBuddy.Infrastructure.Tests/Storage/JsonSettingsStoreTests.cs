@@ -1,3 +1,4 @@
+using DeskBuddy.Domain;
 using DeskBuddy.Domain.Settings;
 using DeskBuddy.Infrastructure.Storage;
 
@@ -98,6 +99,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
             AutoSwitchPet = true,
             AutoSwitchPetInterval = TimeSpan.FromHours(3),
             HiddenPets = ["dog", "fox"],
+            CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading), new ScenarioRule("obs64", PetState.Focus)],
         };
 
         // Act
@@ -106,6 +108,28 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         // Assert
         loaded.Should().BeEquivalentTo(settings);
+    }
+
+    /// <summary>
+    /// A file from before rules could be made has none, and a rule that cannot be read (no name, unknown state) is left
+    /// out without spoiling the others or the file.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_RulesMissingOrPartlyUnreadable_KeepsTheReadableOnes()
+    {
+        // Arrange
+        await WriteRawAsync("""{"sleepAfter":"00:08:00"}""");
+        var without = await _store.LoadAsync(TestContext.Current.CancellationToken);
+        await WriteRawAsync("""
+            {"customRules":[{"process":"good","state":"reading"},{"state":"Focus"},{"process":"x","state":"Nope"},null,{"process":"y","state":"Focus"}]}
+            """);
+
+        // Act
+        var settings = await _store.LoadAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        without.CustomRules.Should().BeEmpty();
+        settings.CustomRules.Should().Equal(new ScenarioRule("good", PetState.Reading), new ScenarioRule("y", PetState.Focus));
     }
 
     /// <summary>

@@ -37,13 +37,13 @@ public static class PetStateExtensions
     /// <param name="state">The state.</param>
     /// <returns>
     /// <see langword="true"/> for <see cref="PetState.Coding"/>, <see cref="PetState.Building"/>,
-    /// <see cref="PetState.Reading"/>, <see cref="PetState.NightCoding"/>, <see cref="PetState.Meeting"/> and
-    /// <see cref="PetState.Chatting"/>.
+    /// <see cref="PetState.Reading"/>, <see cref="PetState.NightCoding"/>, <see cref="PetState.Meeting"/>,
+    /// <see cref="PetState.Chatting"/> and <see cref="PetState.Focus"/> (which a custom rule can hold the pet in).
     /// </returns>
     public static bool CanStroll(this PetState state)
     {
         return state is PetState.Coding or PetState.Building or PetState.Reading or PetState.NightCoding
-            or PetState.Meeting or PetState.Chatting;
+            or PetState.Meeting or PetState.Chatting or PetState.Focus;
     }
 
     /// <summary>

@@ -14,11 +14,16 @@ namespace DeskBuddy.Application.Scenarios;
 /// </param>
 /// <param name="Remark">The state whose short remark should be said right now, or <see langword="null"/>.</param>
 /// <param name="RemarkVariant">Which wording of the remark to use, for states that have several.</param>
+/// <param name="Custom">
+/// The state a rule of the user holds the pet in because of the program in front, or <see langword="null"/>. It counts
+/// only when no scenario of the application has an ambient state to give.
+/// </param>
 public readonly record struct SystemScenarioResult(
     PetState? Ambient,
     (PetState State, TimeSpan Duration)? Moment,
     PetState? Remark,
-    int RemarkVariant = 0);
+    int RemarkVariant = 0,
+    PetState? Custom = null);
 
 /// <summary>
 /// What the pet does because of things around the user rather than their work: a meeting going on in front, the
@@ -101,9 +106,16 @@ public sealed class SystemScenarios(
 
         var wantsMeeting = switches.Allows(PetState.Meeting);
         var wantsChatting = switches.Allows(PetState.Chatting);
-        if (wantsMeeting || wantsChatting)
+        var hasRules = switches.IsEnabled && switches.CustomRules.Count > 0;
+        PetState? custom = null;
+        if (wantsMeeting || wantsChatting || hasRules)
         {
             var foreground = foregroundApp.GetForegroundProcessName();
+            if (hasRules)
+            {
+                custom = switches.MatchCustomRule(foreground);
+            }
+
             if (wantsMeeting && meeting.IsInMeeting(foreground))
             {
                 active.Add(PetState.Meeting);
@@ -169,7 +181,7 @@ public sealed class SystemScenarios(
 
         _wasLowBattery = isLowBattery;
 
-        return new SystemScenarioResult(ambient, moment, remark, remarkVariant);
+        return new SystemScenarioResult(ambient, moment, remark, remarkVariant, custom);
     }
 
     /// <summary>

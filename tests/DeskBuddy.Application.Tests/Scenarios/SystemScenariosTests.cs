@@ -111,6 +111,60 @@ public class SystemScenariosTests
     }
 
     /// <summary>
+    /// A program with a rule of the user gives its state as the custom one, and no ambient state of the application.
+    /// </summary>
+    [Fact]
+    public void Evaluate_ProgramWithCustomRule_ReportsItsState()
+    {
+        // Arrange
+        _switches.CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)];
+        _foreground.ProcessName = "AcroRd32";
+
+        // Act
+        var result = _scenarios.Evaluate(TimeSpan.Zero);
+
+        // Assert
+        result.Custom.Should().Be(PetState.Reading);
+        result.Ambient.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Without rules the foreground program is not looked at because of them.
+    /// </summary>
+    [Fact]
+    public void Evaluate_NoRulesAndNothingElseWanted_DoesNotLookAtForegroundWindow()
+    {
+        // Arrange
+        _switches.Disabled = [nameof(PetState.Meeting), nameof(PetState.Chatting)];
+        _foreground.ProcessName = "AcroRd32";
+
+        // Act
+        var result = _scenarios.Evaluate(TimeSpan.Zero);
+
+        // Assert
+        result.Custom.Should().BeNull();
+        _foreground.QueryCount.Should().Be(0);
+    }
+
+    /// <summary>
+    /// A rule does not stop the built-in scenarios: the meeting is still reported as the ambient state, next to the rule's.
+    /// </summary>
+    [Fact]
+    public void Evaluate_RuleForMeetingApplication_ReportsBothAndMeetingIsAmbient()
+    {
+        // Arrange
+        _switches.CustomRules = [new ScenarioRule("Zoom", PetState.Focus)];
+        _foreground.ProcessName = "Zoom";
+
+        // Act
+        var result = _scenarios.Evaluate(TimeSpan.Zero);
+
+        // Assert
+        result.Ambient.Should().Be(PetState.Meeting);
+        result.Custom.Should().Be(PetState.Focus);
+    }
+
+    /// <summary>
     /// A chat application in front makes the pet chat along.
     /// </summary>
     [Fact]

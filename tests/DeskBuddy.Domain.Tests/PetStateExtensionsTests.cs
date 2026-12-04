@@ -38,6 +38,7 @@ public class PetStateExtensionsTests
     [InlineData(PetState.Chatting, true)]
     [InlineData(PetState.Tired, false)]
     [InlineData(PetState.LowBattery, false)]
+    [InlineData(PetState.Focus, true)]
     [InlineData(PetState.Sleep, false)]
     [InlineData(PetState.Walk, false)]
     [InlineData(PetState.BuildDone, false)]
