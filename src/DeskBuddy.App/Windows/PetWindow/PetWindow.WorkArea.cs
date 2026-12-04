@@ -108,16 +108,7 @@ public partial class PetWindow
         var dpi = VisualTreeHelper.GetDpi(this);
         var range = MonitorHelper.GetWalkRangePixels(this);
 
-        // With several monitors the pet is as wide in pixels at the far end as the scaling of the monitor there makes it,
-        // not as it is on the monitor it is on now; the end is moved so that the pet still fits when it gets there.
-        var right = range.Seams.Count > 0
-            ? range.Right + (Width * (dpi.DpiScaleX - range.RightScale))
-            : range.Right;
-        _workArea = new Rect(
-            range.Left / dpi.DpiScaleX,
-            range.Top / dpi.DpiScaleY,
-            (right - range.Left) / dpi.DpiScaleX,
-            (range.Bottom - range.Top) / dpi.DpiScaleY);
+        _workArea = WorkAreaMath.ToDipArea(range, dpi.DpiScaleX, dpi.DpiScaleY, Width);
         _seams = range.Seams;
         _rowAreas = range.WorkAreas;
         _workAreaMonitor = range.Current;
@@ -130,14 +121,7 @@ public partial class PetWindow
     /// <returns><see langword="true"/> if the centre of the pet is no longer on that monitor.</returns>
     private bool HasLeftWorkAreaMonitor()
     {
-        if (_seams.Count == 0 || _workAreaMonitor.Width <= 0)
-        {
-            return false;
-        }
-
-        var bounds = WindowPixels();
-        var center = bounds.Left + (bounds.Width / 2);
-        return center < _workAreaMonitor.Left || center >= _workAreaMonitor.Right;
+        return WorkAreaMath.HasLeftMonitor(_seams.Count, _workAreaMonitor, WindowPixels());
     }
 
     /// <summary>

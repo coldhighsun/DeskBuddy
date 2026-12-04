@@ -32,6 +32,19 @@ public static class FreeFall
     }
 
     /// <summary>
+    /// Decides whether a released pet starts to fall, counting a throw upwards, which flies even from the ground.
+    /// </summary>
+    /// <param name="dropY">The top of the pet window where it was released.</param>
+    /// <param name="landingY">The top of the pet window where it would settle.</param>
+    /// <param name="minHeight">The smallest height difference that counts as a fall.</param>
+    /// <param name="throwVelocityY">The vertical speed it was thrown with; negative is upwards, zero a plain drop.</param>
+    /// <returns><see langword="true"/> if the pet falls or flies.</returns>
+    public static bool ShouldStart(double dropY, double landingY, double minHeight, double throwVelocityY)
+    {
+        return throwVelocityY < 0 || ShouldFall(dropY, landingY, minHeight);
+    }
+
+    /// <summary>
     /// Advances a fall by one time step.
     /// </summary>
     /// <param name="state">The state before the step.</param>
