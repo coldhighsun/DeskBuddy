@@ -16,22 +16,14 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root "src\DeskBuddy.App\DeskBuddy.App.csproj"
+. (Join-Path $PSScriptRoot 'Common.ps1')
 $publishRoot = Join-Path $root "artifacts\portable-publish"
 $outputDir = Join-Path $root "artifacts\portable"
 
-$version = (dotnet msbuild $project -restore -t:MinVer -getProperty:Version -nologo).Trim()
-if (-not $version) {
-    throw "Could not read the version from $project."
-}
+$version = Get-AppVersion
 
 # Clean folders, so files removed from the project do not end up in the package.
-foreach ($dir in @($publishRoot, $outputDir)) {
-    if (Test-Path $dir) {
-        Remove-Item -Recurse -Force $dir
-    }
-}
+Clear-Folder $publishRoot, $outputDir
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -43,10 +35,7 @@ function New-PortableZip {
     )
 
     $publishDir = Join-Path $publishRoot $Name
-    dotnet publish $project -c Release -r win-x64 @PublishArgs -o $publishDir
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish failed ($Name)."
-    }
+    Publish-App $publishDir $PublishArgs $Name
 
     # The XML documentation files only serve the compiler.
     Get-ChildItem $publishDir -Filter "*.xml" -File | Remove-Item -Force

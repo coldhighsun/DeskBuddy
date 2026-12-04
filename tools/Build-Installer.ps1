@@ -12,8 +12,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root "src\DeskBuddy.App\DeskBuddy.App.csproj"
+. (Join-Path $PSScriptRoot 'Common.ps1')
 $publishDir = Join-Path $root "artifacts\publish"
 $outputDir = Join-Path $root "artifacts\installer"
 
@@ -21,20 +20,11 @@ if (-not (Test-Path $IsccPath)) {
     throw "ISCC.exe not found at '$IsccPath'. Install Inno Setup 7 or pass -IsccPath."
 }
 
-$version = (dotnet msbuild $project -restore -t:MinVer -getProperty:Version -nologo).Trim()
-if (-not $version) {
-    throw "Could not read the version from $project."
-}
+$version = Get-AppVersion
 
 # A clean folder, so files removed from the project do not end up in the installer.
-if (Test-Path $publishDir) {
-    Remove-Item -Recurse -Force $publishDir
-}
-
-dotnet publish $project -c Release -r win-x64 --self-contained true -o $publishDir
-if ($LASTEXITCODE -ne 0) {
-    throw "dotnet publish failed."
-}
+Clear-Folder $publishDir
+Publish-App $publishDir @("--self-contained", "true")
 
 & $IsccPath "/DAppVersion=$version" "/DPublishDir=$publishDir" "/DOutputDir=$outputDir" (Join-Path $root "installer\DeskBuddy.iss")
 if ($LASTEXITCODE -ne 0) {
