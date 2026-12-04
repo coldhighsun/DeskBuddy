@@ -12,5 +12,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- On GitHub Actions, normalize source paths so the shipped binaries are reproducible (Deterministic is already the SDK default). -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
   <Import Project="Directory.Build.user" Condition="Exists('Directory.Build.user')" />
 </Project>
