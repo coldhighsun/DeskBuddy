@@ -106,14 +106,14 @@ public sealed class SystemScenarios(
 
         var wantsMeeting = switches.Allows(PetState.Meeting);
         var wantsChatting = switches.Allows(PetState.Chatting);
-        var hasRules = switches.IsEnabled && switches.CustomRules.Count > 0;
+        var hasRules = switches.IsEnabled && switches.Rules.Count > 0;
         PetState? custom = null;
         if (wantsMeeting || wantsChatting || hasRules)
         {
             var foreground = foregroundApp.GetForegroundProcessName();
             if (hasRules)
             {
-                custom = switches.MatchCustomRule(foreground);
+                custom = switches.MatchRule(foreground);
             }
 
             if (wantsMeeting && meeting.IsInMeeting(foreground))

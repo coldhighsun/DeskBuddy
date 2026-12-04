@@ -38,14 +38,14 @@ public class SettingsLogTests
     public void LogRemovedProcessNames_NameInAnotherList_LogsBothLists()
     {
         // Arrange
-        var removed = new[] { new RemovedProcessName("zoom", ProcessListKind.Fullscreen, ProcessListProblem.InAnotherList, ProcessListKind.Meeting) };
+        var removed = new[] { new RemovedProcessName("zoom", ProcessListKind.Fullscreen, ProcessListProblem.InAnotherList, ProcessListKind.Rules) };
 
         // Act
         SettingsLog.LogRemovedProcessNames(_logger, removed);
 
         // Assert
         _logger.Entries.Should().ContainSingle();
-        _logger.Entries[0].Message.Should().Contain("zoom").And.Contain("Fullscreen").And.Contain("Meeting");
+        _logger.Entries[0].Message.Should().Contain("zoom").And.Contain("Fullscreen").And.Contain("Rules");
     }
 
     /// <summary>

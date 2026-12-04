@@ -24,15 +24,15 @@ public readonly record struct DevScenarioResult(
 
 /// <summary>
 /// Everything the pet does because of what the user is doing as a developer: sitting down at its computer, a build
-/// running or finishing, git talking to a remote, a long night, a look things up in the browser. It reads the front
+/// running or finishing, git talking to a remote, coding late at night, a look things up in the browser. It reads the front
 /// application and the process list, but only names.
 /// </summary>
 /// <param name="foregroundApp">Tells which application is in front.</param>
 /// <param name="processes">Tells which processes are running.</param>
-/// <param name="devActivity">Decides whether the user is developing, and for how long.</param>
+/// <param name="devActivity">Decides whether the user is developing.</param>
 /// <param name="build">Recognizes builds.</param>
 /// <param name="git">Notices git talking to a remote.</param>
-/// <param name="lateNight">Decides whether it is a late-night session.</param>
+/// <param name="lateNight">Decides whether it is late at night and when the pet may say so.</param>
 /// <param name="switches">Which scenarios the user has switched on.</param>
 /// <param name="options">The timings.</param>
 public sealed class DevScenarios(
@@ -56,21 +56,14 @@ public sealed class DevScenarios(
     public static readonly TimeSpan GitPushDuration = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// Whether the late-night session applied at the previous evaluation, to say its remark only when it begins, not
-    /// each time a build or a look in the browser stops hiding it.
-    /// </summary>
-    private bool _wasNightCoding;
-
-    /// <summary>
     /// Reads the sensors and works out what the pet should do about them.
     /// </summary>
-    /// <param name="userIdle">How long the user has had no keyboard or mouse input.</param>
     /// <param name="load">The latest load reading.</param>
     /// <returns>What the pet should do.</returns>
-    public DevScenarioResult Evaluate(TimeSpan userIdle, SystemLoadSnapshot load)
+    public DevScenarioResult Evaluate(SystemLoadSnapshot load)
     {
         var foreground = foregroundApp.GetForegroundProcessName();
-        var isDeveloping = devActivity.Update(foreground, userIdle);
+        var isDeveloping = devActivity.Update(foreground);
 
         var wantsBuild = switches.Allows(PetState.Building) || switches.Allows(PetState.BuildDone);
         var wantsGit = switches.Allows(PetState.GitPush);
@@ -117,15 +110,13 @@ public sealed class DevScenarios(
             active.Add(PetState.Reading);
         }
 
-        if (isDeveloping && switches.Allows(PetState.NightCoding) && lateNight.IsLateNightSession(devActivity.DevelopingFor))
+        if (isDeveloping && switches.Allows(PetState.NightCoding) && lateNight.IsLateNight())
         {
             active.Add(PetState.NightCoding);
         }
 
         var ambient = ScenarioCatalog.AmbientRanking.Pick(active);
-        var isNightCoding = active.Contains(PetState.NightCoding);
-        var remark = ambient == PetState.NightCoding && !_wasNightCoding ? ambient : null;
-        _wasNightCoding = isNightCoding;
+        var remark = ambient == PetState.NightCoding && lateNight.TryRemark() ? ambient : null;
 
         return new DevScenarioResult(isDeveloping, ambient, moment, remark);
     }

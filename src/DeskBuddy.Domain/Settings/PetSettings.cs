@@ -66,6 +66,17 @@ public sealed record PetSettings
         ["Weixin", "WeChat", "WhatsApp", "WhatsApp.Root", "Telegram", "QQ"];
 
     /// <summary>
+    /// The rules before the user edits them: the three lists above as rules, meeting applications first, as a program is
+    /// kept only once and a meeting matters more than a chat or an editor.
+    /// </summary>
+    public static readonly IReadOnlyList<ScenarioRule> DefaultRules =
+    [
+        .. DefaultMeetingProcesses.Select(name => new ScenarioRule(name, PetState.Meeting)),
+        .. DefaultChatProcesses.Select(name => new ScenarioRule(name, PetState.Chatting)),
+        .. DefaultDevProcesses.Select(name => new ScenarioRule(name, PetState.Coding)),
+    ];
+
+    /// <summary>
     /// The scenarios that start switched off because they would soon become annoying: the chime on the hour.
     /// </summary>
     public static readonly IReadOnlyList<string> DefaultDisabledScenarios = [nameof(PetState.Chime)];
@@ -131,11 +142,6 @@ public sealed record PetSettings
     public IReadOnlyList<string> BlacklistedProcesses { get; init; } = [];
 
     /// <summary>
-    /// Gets the names of processes (without <c>.exe</c>) that count as development tools whenever they are in front.
-    /// </summary>
-    public IReadOnlyList<string> DevProcesses { get; init; } = DefaultDevProcesses;
-
-    /// <summary>
     /// Gets a value indicating whether the pet acts out situations by itself, such as a build running; see
     /// <see cref="DisabledScenarios"/> for switching single ones off.
     /// </summary>
@@ -195,21 +201,11 @@ public sealed record PetSettings
     public TimeSpan ClockOutTime { get; init; } = TimeSpan.FromHours(18);
 
     /// <summary>
-    /// Gets the names of processes (without <c>.exe</c>) that count as meeting applications whenever they are in
-    /// front.
+    /// Gets the rules: while a named program is in front the pet is held in the state the rule gives. This is where
+    /// development tools, meeting and chat applications are kept as well as the other states; see
+    /// <see cref="ScenarioRule.AllowedStates"/>. A program has one rule.
     /// </summary>
-    public IReadOnlyList<string> MeetingProcesses { get; init; } = DefaultMeetingProcesses;
-
-    /// <summary>
-    /// Gets the names of processes (without <c>.exe</c>) that count as chat applications whenever they are in front.
-    /// </summary>
-    public IReadOnlyList<string> ChatProcesses { get; init; } = DefaultChatProcesses;
-
-    /// <summary>
-    /// Gets the rules the user made: while a named program is in front, the pet holds the state the rule gives. They count
-    /// when the built-in scenarios have nothing to say. Empty by default.
-    /// </summary>
-    public IReadOnlyList<ScenarioRule> CustomRules { get; init; } = [];
+    public IReadOnlyList<ScenarioRule> Rules { get; init; } = DefaultRules;
 
     /// <summary>
     /// Returns a copy with every value forced into its allowed range: durations are clamped, unknown choices, blank
@@ -236,17 +232,24 @@ public sealed record PetSettings
             Size = Enum.IsDefined(Size) ? Size : defaults.Size,
             BossKey = BossKey is { IsValid: false } ? defaults.BossKey : BossKey,
             BlacklistedProcesses = NormalizeProcessNames(BlacklistedProcesses),
-            DevProcesses = NormalizeProcessNames(DevProcesses),
             DisabledScenarios = NormalizeScenarioNames(DisabledScenarios),
             ClockOutTime = ClockOutTime < TimeSpan.Zero || ClockOutTime >= TimeSpan.FromHours(24)
                 ? defaults.ClockOutTime
                 : TimeSpan.FromMinutes(Math.Floor(ClockOutTime.TotalMinutes)),
-            MeetingProcesses = NormalizeProcessNames(MeetingProcesses),
-            ChatProcesses = NormalizeProcessNames(ChatProcesses),
-            CustomRules = ScenarioRule.Normalize(CustomRules),
+            Rules = ScenarioRule.Normalize(Rules),
         };
 
         return normalized;
+    }
+
+    /// <summary>
+    /// Lists the programs whose rule gives a state.
+    /// </summary>
+    /// <param name="state">The state.</param>
+    /// <returns>The process names, in the order of the rules.</returns>
+    public IReadOnlyList<string> ProcessesFor(PetState state)
+    {
+        return [.. Rules.Where(rule => rule.State == state).Select(rule => rule.Process)];
     }
 
     /// <summary>

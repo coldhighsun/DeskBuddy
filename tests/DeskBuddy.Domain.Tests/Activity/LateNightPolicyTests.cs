@@ -6,11 +6,6 @@ namespace DeskBuddy.Domain.Tests.Activity;
 public class LateNightPolicyTests
 {
     /// <summary>
-    /// A session long enough to count.
-    /// </summary>
-    private static readonly TimeSpan LongSession = TimeSpan.FromHours(3);
-
-    /// <summary>
     /// The fake clock; its local time zone is UTC, so local and UTC time agree.
     /// </summary>
     private readonly FakeTimeProvider _clock = new();
@@ -26,7 +21,7 @@ public class LateNightPolicyTests
     public LateNightPolicyTests()
     {
         _clock.SetLocalTimeZone(TimeZoneInfo.Utc);
-        _policy = new LateNightPolicy(new PetBehaviorOptions(), _clock);
+        _policy = new LateNightPolicy(_clock);
     }
 
     /// <summary>
@@ -39,7 +34,7 @@ public class LateNightPolicyTests
     }
 
     /// <summary>
-    /// A long session late at night counts, before midnight as well as after.
+    /// Late at night counts, before midnight as well as after.
     /// </summary>
     /// <param name="hour">The hour of the night.</param>
     [Theory]
@@ -47,49 +42,73 @@ public class LateNightPolicyTests
     [InlineData(0)]
     [InlineData(3)]
     [InlineData(4)]
-    public void IsLateNightSession_LongSessionAtNight_IsTrue(int hour)
+    public void IsLateNight_AtNight_IsTrue(int hour)
     {
         // Arrange
         SetHour(hour);
 
         // Act
-        var result = _policy.IsLateNightSession(LongSession);
+        var result = _policy.IsLateNight();
 
         // Assert
         result.Should().BeTrue();
     }
 
     /// <summary>
-    /// A long session in the daytime or evening does not count.
+    /// The daytime and the evening do not count.
     /// </summary>
     /// <param name="hour">The hour of the day.</param>
     [Theory]
     [InlineData(5)]
     [InlineData(12)]
     [InlineData(22)]
-    public void IsLateNightSession_LongSessionByDay_IsFalse(int hour)
+    public void IsLateNight_ByDay_IsFalse(int hour)
     {
         // Arrange
         SetHour(hour);
 
         // Act
-        var result = _policy.IsLateNightSession(LongSession);
+        var result = _policy.IsLateNight();
 
         // Assert
         result.Should().BeFalse();
     }
 
     /// <summary>
-    /// A short session does not count, even at night.
+    /// At night the pet may remark once, then not again until the cooldown is over.
     /// </summary>
     [Fact]
-    public void IsLateNightSession_ShortSessionAtNight_IsFalse()
+    public void TryRemark_AtNight_SaysItOncePerCooldown()
     {
         // Arrange
         SetHour(1);
 
         // Act
-        var result = _policy.IsLateNightSession(TimeSpan.FromMinutes(30));
+        var first = _policy.TryRemark();
+        var second = _policy.TryRemark();
+        _clock.Advance(LateNightPolicy.RemarkCooldown - TimeSpan.FromSeconds(1));
+        var justBefore = _policy.TryRemark();
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var after = _policy.TryRemark();
+
+        // Assert
+        first.Should().BeTrue();
+        second.Should().BeFalse();
+        justBefore.Should().BeFalse();
+        after.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// By day the pet never remarks on the hour.
+    /// </summary>
+    [Fact]
+    public void TryRemark_ByDay_IsFalse()
+    {
+        // Arrange
+        SetHour(12);
+
+        // Act
+        var result = _policy.TryRemark();
 
         // Assert
         result.Should().BeFalse();

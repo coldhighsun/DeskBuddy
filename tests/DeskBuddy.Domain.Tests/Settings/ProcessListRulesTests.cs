@@ -21,13 +21,13 @@ public class ProcessListRulesTests
     }
 
     /// <summary>
-    /// A list of plain names that are in no other list is fine.
+    /// A list of plain names that are in no rule is fine.
     /// </summary>
     [Fact]
-    public void Check_PlainNamesInNoOtherList_IsValid()
+    public void Check_PlainNamesInNoRule_IsValid()
     {
         // Act
-        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Chat, ["Weixin", "Signal"]);
+        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Fullscreen, ["Game", "Player"]);
 
         // Assert
         check.IsValid.Should().BeTrue();
@@ -40,61 +40,44 @@ public class ProcessListRulesTests
     public void Check_NameWithSpace_ContainsSpace()
     {
         // Act
-        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Chat, ["Weixin", "My Chat"]);
+        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Fullscreen, ["Game", "My Game"]);
 
         // Assert
         check.Problem.Should().Be(ProcessListProblem.ContainsSpace);
-        check.Name.Should().Be("My Chat");
+        check.Name.Should().Be("My Game");
     }
 
     /// <summary>
-    /// A name already in another list is refused, ignoring case, and the other list is named.
+    /// A name that already has a rule is refused, ignoring case, and the rules are named.
     /// </summary>
     [Fact]
-    public void Check_NameInAnotherList_InAnotherList()
+    public void Check_NameWithARule_InAnotherList()
     {
         // Act
-        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Chat, ["zoom"]);
+        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Fullscreen, ["zoom"]);
 
         // Assert
         check.Problem.Should().Be(ProcessListProblem.InAnotherList);
         check.Name.Should().Be("zoom");
-        check.OtherList.Should().Be(ProcessListKind.Meeting);
+        check.OtherList.Should().Be(ProcessListKind.Rules);
     }
 
     /// <summary>
-    /// A name that is in the list being edited itself is no clash.
+    /// The names of the rules can be read from the settings, and the list of full-screen programs replaced.
     /// </summary>
     [Fact]
-    public void Check_NameInSameList_IsValid()
+    public void GetAndWith_Lists_ReadAndReplace()
     {
         // Act
-        var check = ProcessListRules.Check(PetSettings.Default, ProcessListKind.Meeting, ["Zoom"]);
+        var changed = ProcessListRules.With(PetSettings.Default, ProcessListKind.Fullscreen, ["Only"]);
 
         // Assert
-        check.IsValid.Should().BeTrue();
+        ProcessListRules.Get(changed, ProcessListKind.Fullscreen).Should().Equal("Only");
+        ProcessListRules.Get(changed, ProcessListKind.Rules).Should().Equal(PetSettings.Default.Rules.Select(rule => rule.Process));
     }
 
     /// <summary>
-    /// A list can be read from the settings and replaced.
-    /// </summary>
-    [Fact]
-    public void With_EachKind_ReplacesOnlyThatList()
-    {
-        foreach (var kind in ProcessListRules.All)
-        {
-            // Act
-            var changed = ProcessListRules.With(PetSettings.Default, kind, ["Only"]);
-
-            // Assert
-            ProcessListRules.Get(changed, kind).Should().Equal("Only");
-            ProcessListRules.All.Where(other => other != kind)
-                .Should().OnlyContain(other => !ProcessListRules.Get(changed, other).Contains("Only"));
-        }
-    }
-
-    /// <summary>
-    /// The default lists do not share a process.
+    /// The default settings put no process in both places.
     /// </summary>
     [Fact]
     public void Default_Lists_ShareNoProcess()
@@ -107,17 +90,15 @@ public class ProcessListRulesTests
     }
 
     /// <summary>
-    /// A process in several lists stays in the one that matters most: meeting, chat, development, full screen.
+    /// A program that has a rule and is in the list of full-screen programs stays in the rules.
     /// </summary>
     [Fact]
-    public void Enforce_ProcessInSeveralLists_StaysInTheMostImportantOne()
+    public void Enforce_ProgramInRulesAndFullscreen_StaysInTheRules()
     {
         // Arrange
         var settings = PetSettings.Default with
         {
-            MeetingProcesses = ["Zoom", "Weixin"],
-            ChatProcesses = ["weixin", "Signal"],
-            DevProcesses = ["Code", "signal", "zoom"],
+            Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("Code", PetState.Coding)],
             BlacklistedProcesses = ["ZOOM", "Code", "Game"],
         };
 
@@ -125,14 +106,15 @@ public class ProcessListRulesTests
         var result = ProcessListRules.Enforce(settings);
 
         // Assert
-        result.Settings.MeetingProcesses.Should().Equal("Zoom", "Weixin");
-        result.Settings.ChatProcesses.Should().Equal("Signal");
-        result.Settings.DevProcesses.Should().Equal("Code");
+        result.Settings.Rules.Should().Equal(settings.Rules);
         result.Settings.BlacklistedProcesses.Should().Equal("Game");
+        result.Removed.Should().Equal(
+            new RemovedProcessName("ZOOM", ProcessListKind.Fullscreen, ProcessListProblem.InAnotherList, ProcessListKind.Rules),
+            new RemovedProcessName("Code", ProcessListKind.Fullscreen, ProcessListProblem.InAnotherList, ProcessListKind.Rules));
     }
 
     /// <summary>
-    /// Names with a space are taken out of every list.
+    /// Names with a space are taken out of the rules and of the list of full-screen programs, and reported.
     /// </summary>
     [Fact]
     public void Enforce_NamesWithSpace_AreTakenOut()
@@ -140,40 +122,19 @@ public class ProcessListRulesTests
         // Arrange
         var settings = PetSettings.Default with
         {
-            MeetingProcesses = ["Zoom", "My Meeting"],
-            ChatProcesses = ["Weixin", "Chat App"],
+            Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("My Meeting", PetState.Meeting)],
+            BlacklistedProcesses = ["Game", "My Game"],
         };
 
         // Act
         var result = ProcessListRules.Enforce(settings);
 
         // Assert
-        result.Settings.MeetingProcesses.Should().Equal("Zoom");
-        result.Settings.ChatProcesses.Should().Equal("Weixin");
-    }
-
-    /// <summary>
-    /// What is taken out is reported with the list it came from, why, and where the process stays.
-    /// </summary>
-    [Fact]
-    public void Enforce_TakenOutNames_AreReported()
-    {
-        // Arrange
-        var settings = PetSettings.Default with
-        {
-            MeetingProcesses = ["Zoom", "My Meeting"],
-            BlacklistedProcesses = ["zoom", "Game"],
-        };
-
-        // Act
-        var result = ProcessListRules.Enforce(settings);
-
-        // Assert
-        result.Removed.Should().BeEquivalentTo(
-        [
-            new RemovedProcessName("My Meeting", ProcessListKind.Meeting, ProcessListProblem.ContainsSpace, null),
-            new RemovedProcessName("zoom", ProcessListKind.Fullscreen, ProcessListProblem.InAnotherList, ProcessListKind.Meeting),
-        ]);
+        result.Settings.Rules.Should().Equal(new ScenarioRule("Zoom", PetState.Meeting));
+        result.Settings.BlacklistedProcesses.Should().Equal("Game");
+        result.Removed.Should().Equal(
+            new RemovedProcessName("My Meeting", ProcessListKind.Rules, ProcessListProblem.ContainsSpace, null),
+            new RemovedProcessName("My Game", ProcessListKind.Fullscreen, ProcessListProblem.ContainsSpace, null));
     }
 
     /// <summary>

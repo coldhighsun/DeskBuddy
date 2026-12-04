@@ -233,9 +233,7 @@ internal static class AppServices
         services.AddSingleton(sp => new GitSyncPolicy(
             sp.GetRequiredService<PetBehaviorOptions>(),
             sp.GetRequiredService<TimeProvider>()));
-        services.AddSingleton(sp => new LateNightPolicy(
-            sp.GetRequiredService<PetBehaviorOptions>(),
-            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new LateNightPolicy(sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<DevScenarios>();
         services.AddSingleton(sp => new ChatterPolicy(sp.GetRequiredService<TimeProvider>(), Random.Shared));
         services.AddSingleton(sp => new AutoSwitchPolicy(sp.GetRequiredService<TimeProvider>()));

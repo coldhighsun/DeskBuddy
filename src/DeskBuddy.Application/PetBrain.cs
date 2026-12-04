@@ -208,7 +208,7 @@ public sealed class PetBrain(
     /// <returns>Whether the user is developing, and the state to keep the pet in, if any.</returns>
     private (bool IsDeveloping, PetState? Ambient) ActOutScenarios(TimeSpan userIdle, SystemLoadSnapshot load)
     {
-        var dev = Timed("development scenarios", () => devScenarios.Evaluate(userIdle, load));
+        var dev = Timed("development scenarios", () => devScenarios.Evaluate(load));
         var canDisturb = _canSpeak && stateMachine.State is not (PetState.Drag or PetState.Alert or PetState.Sleep);
         var system = Timed("system scenarios", () => systemScenarios.Evaluate(userIdle, canDisturb));
         if (dev.Moment is { } devMoment)

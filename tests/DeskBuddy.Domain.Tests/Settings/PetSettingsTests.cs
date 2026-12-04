@@ -166,65 +166,57 @@ public class PetSettingsTests
     }
 
     /// <summary>
-    /// Common editors and terminals are recognized as development tools by default.
+    /// Common editors, terminals, meeting and chat applications have a rule by default, each with its own state.
     /// </summary>
     [Fact]
-    public void Default_DevProcesses_ContainCommonTools()
+    public void Default_Rules_CoverCommonToolsAndApplications()
     {
         // Assert
-        PetSettings.Default.DevProcesses.Should().Contain(["Code", "devenv", "rider64", "WindowsTerminal"]);
+        PetSettings.Default.ProcessesFor(PetState.Coding).Should().Contain(["Code", "devenv", "rider64", "WindowsTerminal"]);
+        PetSettings.Default.ProcessesFor(PetState.Meeting).Should().Contain(["Zoom", "wemeetapp"]);
+        PetSettings.Default.ProcessesFor(PetState.Chatting).Should().Contain(["Weixin", "WhatsApp"]);
     }
 
     /// <summary>
-    /// Common meeting applications are recognized by default.
+    /// The rules are cleaned up like process names: trimmed, without <c>.exe</c>, one rule for a program, the first one.
     /// </summary>
     [Fact]
-    public void Default_MeetingProcesses_ContainCommonApplications()
-    {
-        // Assert
-        PetSettings.Default.MeetingProcesses.Should().Contain(["Zoom", "wemeetapp"]);
-    }
-
-    /// <summary>
-    /// The list of meeting applications is cleaned up like the other process lists.
-    /// </summary>
-    [Fact]
-    public void Normalize_MeetingProcesses_AreCleanedUp()
+    public void Normalize_Rules_AreCleanedUp()
     {
         // Arrange
-        var settings = PetSettings.Default with { MeetingProcesses = [" Zoom.exe ", "zoom", "", "Teams.EXE"] };
+        var settings = PetSettings.Default with
+        {
+            Rules =
+            [
+                new ScenarioRule(" Zoom.exe ", PetState.Meeting),
+                new ScenarioRule("zoom", PetState.Chatting),
+                new ScenarioRule("", PetState.Meeting),
+                new ScenarioRule("Teams.EXE", PetState.Meeting),
+            ],
+        };
 
         // Act
         var normalized = settings.Normalize();
 
         // Assert
-        normalized.MeetingProcesses.Should().Equal("Zoom", "Teams");
+        normalized.Rules.Should().Equal(new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("Teams", PetState.Meeting));
     }
 
     /// <summary>
-    /// Common chat applications are recognized by default.
+    /// The programs of a state are listed in the order of the rules.
     /// </summary>
     [Fact]
-    public void Default_ChatProcesses_ContainCommonApplications()
-    {
-        // Assert
-        PetSettings.Default.ChatProcesses.Should().Contain(["Weixin", "WhatsApp"]);
-    }
-
-    /// <summary>
-    /// The list of chat applications is cleaned up like the other process lists.
-    /// </summary>
-    [Fact]
-    public void Normalize_ChatProcesses_AreCleanedUp()
+    public void ProcessesFor_State_ListsItsProgramsInOrder()
     {
         // Arrange
-        var settings = PetSettings.Default with { ChatProcesses = [" Weixin.exe ", "weixin", "", "Line.EXE"] };
+        var settings = PetSettings.Default with
+        {
+            Rules = [new ScenarioRule("b", PetState.Focus), new ScenarioRule("a", PetState.Reading), new ScenarioRule("c", PetState.Focus)],
+        };
 
-        // Act
-        var normalized = settings.Normalize();
-
-        // Assert
-        normalized.ChatProcesses.Should().Equal("Weixin", "Line");
+        // Act & Assert
+        settings.ProcessesFor(PetState.Focus).Should().Equal("b", "c");
+        settings.ProcessesFor(PetState.Building).Should().BeEmpty();
     }
 
     /// <summary>
@@ -539,32 +531,16 @@ public class PetSettingsTests
     }
 
     /// <summary>
-    /// The list of development tools is cleaned up like the full-screen process list.
+    /// A missing list of rules becomes an empty one.
     /// </summary>
     [Fact]
-    public void Normalize_DevProcesses_AreCleanedUp()
-    {
-        // Arrange
-        var settings = PetSettings.Default with { DevProcesses = ["  Code.exe ", "code", "", "Rider64.EXE"] };
-
-        // Act
-        var normalized = settings.Normalize();
-
-        // Assert
-        normalized.DevProcesses.Should().Equal("Code", "Rider64");
-    }
-
-    /// <summary>
-    /// A missing development tool list becomes an empty one.
-    /// </summary>
-    [Fact]
-    public void Normalize_NullDevProcesses_BecomesEmpty()
+    public void Normalize_NullRules_BecomesEmpty()
     {
         // Act
-        var normalized = (PetSettings.Default with { DevProcesses = null! }).Normalize();
+        var normalized = (PetSettings.Default with { Rules = null! }).Normalize();
 
         // Assert
-        normalized.DevProcesses.Should().BeEmpty();
+        normalized.Rules.Should().BeEmpty();
     }
 
     /// <summary>

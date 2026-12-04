@@ -18,12 +18,13 @@ public sealed class ScenarioSwitches
     public IReadOnlyCollection<string> Disabled { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the rules the user made. Replace the whole list rather than changing it, as the pet's thread reads it.
+    /// Gets or sets the rules for the states that no detection of its own looks for: only these are held in the pet by a
+    /// program in front. Replace the whole list rather than changing it, as the pet's thread reads it.
     /// </summary>
-    public IReadOnlyList<ScenarioRule> CustomRules { get; set; } = [];
+    public IReadOnlyList<ScenarioRule> Rules { get; set; } = [];
 
     /// <summary>
-    /// Finds the state a rule of the user holds the pet in while a program is in front.
+    /// Finds the state a rule holds the pet in while a program is in front.
     /// </summary>
     /// <param name="foregroundProcess">
     /// The name of the process owning the foreground window without <c>.exe</c>, or <see langword="null"/> if unknown.
@@ -32,14 +33,14 @@ public sealed class ScenarioSwitches
     /// The state of the rule for that program, ignoring case, or <see langword="null"/> if there is none or its scenario is
     /// switched off.
     /// </returns>
-    public PetState? MatchCustomRule(string? foregroundProcess)
+    public PetState? MatchRule(string? foregroundProcess)
     {
         if (foregroundProcess is null)
         {
             return null;
         }
 
-        var rule = CustomRules.FirstOrDefault(rule => string.Equals(rule.Process, foregroundProcess, StringComparison.OrdinalIgnoreCase));
+        var rule = Rules.FirstOrDefault(rule => string.Equals(rule.Process, foregroundProcess, StringComparison.OrdinalIgnoreCase));
         return rule is not null && Allows(rule.State) ? rule.State : null;
     }
 

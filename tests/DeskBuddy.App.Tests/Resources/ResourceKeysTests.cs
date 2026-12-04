@@ -115,6 +115,7 @@ public sealed class ResourceKeysTests
             || IsNamed<PetState>(key, "StateHint")
             || IsNamed<PetState>(key, "ScenarioName")
             || IsNamed<PetState>(key, "Scenario")
+            || IsNamed<PetState>(key, "RuleState")
             || IsNamed<ProcessListKind>(key, "ProcessList")
             || IsRemark(key);
     }

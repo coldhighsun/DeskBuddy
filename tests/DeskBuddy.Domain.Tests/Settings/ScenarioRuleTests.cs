@@ -34,7 +34,7 @@ public class ScenarioRuleTests
     }
 
     /// <summary>
-    /// A blank name, a name with a space inside and a state that cannot be held are dropped, and the rest stay.
+    /// A blank name, a name with a space inside and a state that cannot be held (or that has a list of its own) are dropped, and the rest stay.
     /// </summary>
     [Fact]
     public void Normalize_InvalidRules_AreDroppedAndTheRestKept()
@@ -46,14 +46,14 @@ public class ScenarioRuleTests
             new ScenarioRule("two words", PetState.Focus),
             new ScenarioRule("walker", PetState.Walk),
             new ScenarioRule("hop", (PetState)999),
-            new ScenarioRule("good", PetState.Meeting),
+            new ScenarioRule("good", PetState.Building),
         };
 
         // Act
         var result = ScenarioRule.Normalize(rules);
 
         // Assert
-        result.Should().Equal(new ScenarioRule("good", PetState.Meeting));
+        result.Should().Equal(new ScenarioRule("two words", PetState.Focus), new ScenarioRule("good", PetState.Building));
     }
 
     /// <summary>
@@ -77,13 +77,13 @@ public class ScenarioRuleTests
     public void Normalize_SettingsWithBadRule_DropsIt()
     {
         // Arrange
-        var settings = PetSettings.Default with { CustomRules = [new ScenarioRule("x y", PetState.Focus), new ScenarioRule("ok", PetState.Focus)] };
+        var settings = PetSettings.Default with { Rules = [new ScenarioRule("  ", PetState.Focus), new ScenarioRule("ok", PetState.Focus)] };
 
         // Act
         var normalized = settings.Normalize();
 
         // Assert
-        normalized.CustomRules.Should().Equal(new ScenarioRule("ok", PetState.Focus));
+        normalized.Rules.Should().Equal(new ScenarioRule("ok", PetState.Focus));
     }
 
     /// <summary>
@@ -93,8 +93,8 @@ public class ScenarioRuleTests
     public void Equals_SameRulesInOtherLists_AreEqual()
     {
         // Arrange
-        var left = PetSettings.Default with { CustomRules = [new ScenarioRule("a", PetState.Focus)] };
-        var right = PetSettings.Default with { CustomRules = [new ScenarioRule("a", PetState.Focus)] };
+        var left = PetSettings.Default with { Rules = [new ScenarioRule("a", PetState.Focus)] };
+        var right = PetSettings.Default with { Rules = [new ScenarioRule("a", PetState.Focus)] };
 
         // Assert
         PetSettingsComparer.Instance.Equals(left, right).Should().BeTrue();
@@ -108,5 +108,66 @@ public class ScenarioRuleTests
     public void AllowedStates_Every_CanStroll()
     {
         ScenarioRule.AllowedStates.Should().OnlyContain(state => state.CanStroll());
+    }
+
+    /// <summary>
+    /// A name with a space, a program that is already a row, and a program of the full-screen list are each pointed out on
+    /// their own row; an empty row is fine.
+    /// </summary>
+    [Fact]
+    public void Check_BadRows_AreEachPointedOut()
+    {
+        // Arrange
+        var settings = PetSettings.Default with { Rules = [], BlacklistedProcesses = ["game"] };
+        ScenarioRule[] rows =
+        [
+            new("Code", PetState.Coding),
+            new("My App", PetState.Reading),
+            new("code.exe", PetState.Focus),
+            new("Game", PetState.Chatting),
+            new("", PetState.Meeting),
+        ];
+
+        // Act
+        var checks = ScenarioRule.Check(rows, settings);
+
+        // Assert
+        checks.Select(check => check.Problem).Should().Equal(
+            ProgramProblem.None,
+            ProgramProblem.ContainsSpace,
+            ProgramProblem.Duplicate,
+            ProgramProblem.InFullscreenList,
+            ProgramProblem.None);
+        checks[2].Name.Should().Be("code");
+    }
+
+    /// <summary>
+    /// A name that is nothing once cleaned up, such as the extension alone, is pointed out, while a blank row is fine.
+    /// </summary>
+    [Fact]
+    public void Check_ExtensionOnly_IsPointedOutAndBlankIsNot()
+    {
+        // Act
+        var checks = ScenarioRule.Check([new(".exe", PetState.Focus), new("  ", PetState.Focus)], PetSettings.Default);
+
+        // Assert
+        checks.Select(check => check.Problem).Should().Equal(ProgramProblem.NoName, ProgramProblem.None);
+    }
+
+    /// <summary>
+    /// Rows beyond the most rules there may be are pointed out.
+    /// </summary>
+    [Fact]
+    public void Check_MoreRowsThanAllowed_PointsOutTheExtraRow()
+    {
+        // Arrange
+        var rows = Enumerable.Range(0, ScenarioRule.MaxRules + 1).Select(i => new ScenarioRule($"app{i}", PetState.Focus)).ToList();
+
+        // Act
+        var checks = ScenarioRule.Check(rows, PetSettings.Default);
+
+        // Assert
+        checks.Count(check => !check.IsValid).Should().Be(1);
+        checks[^1].Problem.Should().Be(ProgramProblem.TooManyRules);
     }
 }

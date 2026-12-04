@@ -394,6 +394,46 @@ internal static class Strings
     public static string ProgramsHint => Get();
 
     /// <summary>
+    /// Gets the label of the button that adds a rule.
+    /// </summary>
+    public static string RuleAdd => Get();
+
+    /// <summary>
+    /// Gets the tooltip of the button that removes a rule.
+    /// </summary>
+    public static string RuleRemove => Get();
+
+    /// <summary>
+    /// Gets the tooltip of the box for a rule's program.
+    /// </summary>
+    public static string RuleProcessTip => Get();
+
+    /// <summary>
+    /// Gets the error for a second rule of the same program, with a placeholder for the name.
+    /// </summary>
+    public static string RuleDuplicate => Get();
+
+    /// <summary>
+    /// Gets the error for a row beyond the most rules there may be, with placeholders for the name and the limit.
+    /// </summary>
+    public static string ProgramsTooMany => Get();
+
+    /// <summary>
+    /// Gets the error for a program whose name is nothing once cleaned up, with a placeholder for what was typed.
+    /// </summary>
+    public static string ProgramNoName => Get();
+
+    /// <summary>
+    /// Gets the name of a state a rule can hold the pet in.
+    /// </summary>
+    /// <param name="state">The state.</param>
+    /// <returns>The localized name.</returns>
+    public static string RuleStateName(PetState state)
+    {
+        return Manager.GetString($"RuleState{state}", Current) ?? $"!RuleState{state}!";
+    }
+
+    /// <summary>
     /// Gets the heading of the section with what the pet does on its own.
     /// </summary>
     public static string SettingsActions => Get();
@@ -430,11 +470,6 @@ internal static class Strings
     /// <c>{1}</c>.
     /// </summary>
     public static string ProcessNameInOtherList => Get();
-
-    /// <summary>
-    /// Gets the label of the development tool list.
-    /// </summary>
-    public static string DevProcessesLabel => Get();
 
     /// <summary>
     /// Gets the heading of the system section.
@@ -853,16 +888,6 @@ internal static class Strings
     /// Gets the heading of the scenarios section.
     /// </summary>
     public static string SettingsScenarios => Get();
-
-    /// <summary>
-    /// Gets the label of the meeting application list.
-    /// </summary>
-    public static string MeetingProcessesLabel => Get();
-
-    /// <summary>
-    /// Gets the label of the list of chat applications.
-    /// </summary>
-    public static string ChatProcessesLabel => Get();
 
     /// <summary>
     /// Gets the label of the box for the time the working day ends.

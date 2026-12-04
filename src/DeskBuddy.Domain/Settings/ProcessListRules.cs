@@ -1,29 +1,19 @@
 namespace DeskBuddy.Domain.Settings;
 
 /// <summary>
-/// The lists of process names the user can edit.
+/// The two places a process name is kept in the settings.
 /// </summary>
 public enum ProcessListKind
 {
     /// <summary>
+    /// The rules, which give a state to a program (<see cref="PetSettings.Rules"/>).
+    /// </summary>
+    Rules,
+
+    /// <summary>
     /// Programs that count as full screen whenever they are in front.
     /// </summary>
     Fullscreen,
-
-    /// <summary>
-    /// Development tools.
-    /// </summary>
-    Development,
-
-    /// <summary>
-    /// Meeting applications.
-    /// </summary>
-    Meeting,
-
-    /// <summary>
-    /// Chat applications.
-    /// </summary>
-    Chat,
 }
 
 /// <summary>
@@ -86,62 +76,60 @@ public readonly record struct ProcessListEnforcement(PetSettings Settings, IRead
 public static class ProcessListRules
 {
     /// <summary>
-    /// Gets every list, in the order they are shown.
+    /// Gets both places, from the one that matters most to the one that matters least: what makes the pet act wins over
+    /// what only decides when it hides.
     /// </summary>
-    public static IReadOnlyList<ProcessListKind> All { get; } =
-        [ProcessListKind.Development, ProcessListKind.Meeting, ProcessListKind.Chat, ProcessListKind.Fullscreen];
+    public static IReadOnlyList<ProcessListKind> All { get; } = [ProcessListKind.Rules, ProcessListKind.Fullscreen];
 
     /// <summary>
-    /// The lists from the one that matters most to the one that matters least, for settings that put a process in
-    /// several lists: a meeting application wins over a chat application, as the pet then keeps still and quiet, and
-    /// what makes the pet act wins over what only decides when it hides.
-    /// </summary>
-    private static readonly ProcessListKind[] Precedence =
-        [ProcessListKind.Meeting, ProcessListKind.Chat, ProcessListKind.Development, ProcessListKind.Fullscreen];
-
-    /// <summary>
-    /// Makes settings follow the rules of the settings screen: names with a space in them are taken out, and a process in
-    /// several lists stays in the one that matters most. From most to least important the lists are: meeting
-    /// applications, chat applications, development tools, full-screen programs. The settings screen does not allow
+    /// Makes settings follow the rules of the settings screen: names with a space in them are taken out, and a program that
+    /// is both in the rules and in the list of full-screen programs stays in the rules. The settings screen does not allow
     /// either, but a settings file from an older version or edited by hand may hold them.
     /// </summary>
-    /// <param name="settings">The settings, with the lists already cleaned up by <see cref="Clean"/>.</param>
+    /// <param name="settings">The settings, with the names already cleaned up by <see cref="Clean"/>.</param>
     /// <returns>The settings that follow the rules, and the names that were taken out.</returns>
     public static ProcessListEnforcement Enforce(PetSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        var result = settings;
         var removed = new List<RemovedProcessName>();
-        var taken = new Dictionary<string, ProcessListKind>(StringComparer.OrdinalIgnoreCase);
-        foreach (var kind in Precedence)
+        var rules = new List<ScenarioRule>(settings.Rules.Count);
+        foreach (var rule in settings.Rules)
         {
-            var names = Get(result, kind);
-            var kept = new List<string>(names.Count);
-            foreach (var name in names)
+            if (HasSpace(rule.Process))
             {
-                if (HasSpace(name))
-                {
-                    removed.Add(new RemovedProcessName(name, kind, ProcessListProblem.ContainsSpace, null));
-                }
-                else if (taken.TryGetValue(name, out var holder))
-                {
-                    removed.Add(new RemovedProcessName(name, kind, ProcessListProblem.InAnotherList, holder));
-                }
-                else
-                {
-                    kept.Add(name);
-                    taken[name] = kind;
-                }
+                removed.Add(new RemovedProcessName(rule.Process, ProcessListKind.Rules, ProcessListProblem.ContainsSpace, null));
             }
-
-            if (kept.Count != names.Count)
+            else
             {
-                result = With(result, kind, kept);
+                rules.Add(rule);
             }
         }
 
-        return new ProcessListEnforcement(result, removed);
+        var taken = new HashSet<string>(rules.Select(rule => rule.Process), StringComparer.OrdinalIgnoreCase);
+        var fullscreen = new List<string>(settings.BlacklistedProcesses.Count);
+        foreach (var name in settings.BlacklistedProcesses)
+        {
+            if (HasSpace(name))
+            {
+                removed.Add(new RemovedProcessName(name, ProcessListKind.Fullscreen, ProcessListProblem.ContainsSpace, null));
+            }
+            else if (taken.Contains(name))
+            {
+                removed.Add(new RemovedProcessName(name, ProcessListKind.Fullscreen, ProcessListProblem.InAnotherList, ProcessListKind.Rules));
+            }
+            else
+            {
+                fullscreen.Add(name);
+            }
+        }
+
+        if (removed.Count == 0)
+        {
+            return new ProcessListEnforcement(settings, removed);
+        }
+
+        return new ProcessListEnforcement(settings with { Rules = rules, BlacklistedProcesses = fullscreen }, removed);
     }
 
     /// <summary>
@@ -177,15 +165,14 @@ public static class ProcessListRules
         return kind switch
         {
             ProcessListKind.Fullscreen => settings.BlacklistedProcesses,
-            ProcessListKind.Development => settings.DevProcesses,
-            ProcessListKind.Meeting => settings.MeetingProcesses,
-            ProcessListKind.Chat => settings.ChatProcesses,
+            ProcessListKind.Rules => [.. settings.Rules.Select(rule => rule.Process)],
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
 
     /// <summary>
-    /// Returns a copy of the settings with one of the lists replaced.
+    /// Returns a copy of the settings with the list of full-screen programs replaced; the rules are made as rows with a
+    /// state, see <see cref="ScenarioRule"/>.
     /// </summary>
     /// <param name="settings">The settings.</param>
     /// <param name="kind">The list to replace.</param>
@@ -198,10 +185,7 @@ public static class ProcessListRules
         return kind switch
         {
             ProcessListKind.Fullscreen => settings with { BlacklistedProcesses = names },
-            ProcessListKind.Development => settings with { DevProcesses = names },
-            ProcessListKind.Meeting => settings with { MeetingProcesses = names },
-            ProcessListKind.Chat => settings with { ChatProcesses = names },
-            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Only the full-screen list can be replaced by names; the rules carry a state."),
         };
     }
 

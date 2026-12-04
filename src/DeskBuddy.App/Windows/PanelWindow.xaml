@@ -673,35 +673,112 @@
                       </Border>
                       <Border Style="{StaticResource SettingsGroupCardStyle}">
                        <StackPanel>
-                        <!-- Recognized programs -->
+                        <!-- Programs and states -->
                         <TextBlock Text="{res:Loc SettingsPrograms}" Style="{StaticResource SettingsSectionHeaderStyle}" />
-                        <TextBlock Text="{res:Loc ProgramsHint}" Style="{StaticResource SettingsHintStyle}" Margin="0" />
+                        <TextBlock Text="{Binding ProgramsHintText}" Style="{StaticResource SettingsHintStyle}" Margin="0,0,0,4" />
                         <TextBlock Text="{Binding ProcessListNotice}"
                                    Style="{StaticResource NoticeTextStyle}"
                                    AutomationProperties.AutomationId="ProcessListNotice" />
-                        <TextBlock Text="{res:Loc DevProcessesLabel}" TextWrapping="Wrap" Margin="0,6,0,2" />
-                        <TextBox Text="{Binding DevProcessesText, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                 AutomationProperties.AutomationId="DevProcessesBox" />
-                        <TextBlock Text="{Binding DevProcessesError}"
+                        <ItemsControl ItemsSource="{Binding ProgramGroups}" Margin="0,6,0,0" Focusable="False" IsTabStop="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,8">
+                                        <!-- The state: its icon and name. -->
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <TextBlock Text="{Binding Option.Glyph}"
+                                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                       Foreground="{DynamicResource AppPrimary}"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Option.Label}"
+                                                       FontWeight="SemiBold"
+                                                       Margin="6,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Items.Count, StringFormat=({0})}"
+                                                       Foreground="{DynamicResource AppForegroundMuted}"
+                                                       Margin="6,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <!-- The programs: one chip each, with a button to take it out. -->
+                                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False" IsTabStop="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource SettingsChipBorderStyle}"
+                                                            Margin="0,0,6,6"
+                                                            Padding="8,2,2,2">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <!-- The bottom margin lifts the text by a pixel: the line box of the font sits low next to the icon. -->
+                                                            <TextBlock Text="{Binding Process}"
+                                                                       Foreground="{DynamicResource AppForeground}"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="0,0,0,2" />
+                                                            <Button Style="{StaticResource IconButton}"
+                                                                    Width="20"
+                                                                    Height="20"
+                                                                    Margin="4,0,0,0"
+                                                                    Content="&#xE711;"
+                                                                    FontSize="9"
+                                                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                                    ToolTip="{res:Loc RuleRemove}"
+                                                                    Command="{Binding RemoveCommand}"
+                                                                    AutomationProperties.Name="{res:Loc RuleRemove}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- The form that adds a program. -->
+                        <Grid Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding NewProgramText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="{res:Loc RuleProcessTip}"
+                                     AutomationProperties.AutomationId="NewProgramBox">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding AddProgramCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <ComboBox Grid.Column="1"
+                                      Width="150"
+                                      Margin="8,0,0,0"
+                                      ItemsSource="{Binding ProgramStateChoices}"
+                                      SelectedValuePath="Value"
+                                      SelectedValue="{Binding NewProgramState}"
+                                      AutomationProperties.AutomationId="NewProgramStateBox">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Glyph}"
+                                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                       Foreground="{DynamicResource AppPrimary}"
+                                                       Width="20"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="2"
+                                    Content="{res:Loc RuleAdd}"
+                                    Margin="8,0,0,0"
+                                    Command="{Binding AddProgramCommand}"
+                                    AutomationProperties.AutomationId="AddProgramButton" />
+                        </Grid>
+                        <TextBlock Text="{Binding NewProgramError}"
                                    Style="{StaticResource ErrorTextStyle}"
-                                   AutomationProperties.AutomationId="DevProcessesError" />
-                        <TextBlock Text="{res:Loc MeetingProcessesLabel}" TextWrapping="Wrap" Margin="0,6,0,2" />
-                        <TextBox Text="{Binding MeetingProcessesText, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                 AutomationProperties.AutomationId="MeetingProcessesBox" />
-                        <TextBlock Text="{Binding MeetingProcessesError}"
-                                   Style="{StaticResource ErrorTextStyle}"
-                                   AutomationProperties.AutomationId="MeetingProcessesError" />
-                        <TextBlock Text="{res:Loc ChatProcessesLabel}" TextWrapping="Wrap" Margin="0,6,0,2" />
-                        <TextBox Text="{Binding ChatProcessesText, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                 AutomationProperties.AutomationId="ChatProcessesBox" />
-                        <TextBlock Text="{Binding ChatProcessesError}"
-                                   Style="{StaticResource ErrorTextStyle}"
-                                   AutomationProperties.AutomationId="ChatProcessesError" />
-
-
+                                   AutomationProperties.AutomationId="NewProgramError" />
                        </StackPanel>
                       </Border>
                       <Border Style="{StaticResource SettingsGroupCardStyle}">

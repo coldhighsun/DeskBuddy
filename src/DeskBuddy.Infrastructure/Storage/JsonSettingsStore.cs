@@ -32,6 +32,7 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new JsonStringEnumConverter() },
     };
@@ -150,7 +151,8 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
         public List<string>? BlacklistedProcesses { get; init; }
 
         /// <summary>
-        /// Gets the process names that count as development tools.
+        /// Gets the process names that counted as development tools in files from before there were rules; only read, as
+        /// they are turned into rules, and never written.
         /// </summary>
         public List<string>? DevProcesses { get; init; }
 
@@ -165,12 +167,12 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
         public List<string>? DisabledScenarios { get; init; }
 
         /// <summary>
-        /// Gets the process names that count as meeting applications.
+        /// Gets the process names that counted as meeting applications in files from before there were rules; only read.
         /// </summary>
         public List<string>? MeetingProcesses { get; init; }
 
         /// <summary>
-        /// Gets the process names that count as chat applications.
+        /// Gets the process names that counted as chat applications in files from before there were rules; only read.
         /// </summary>
         public List<string>? ChatProcesses { get; init; }
 
@@ -242,7 +244,13 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
         public List<string>? HiddenPets { get; init; }
 
         /// <summary>
-        /// Gets the rules that hold the pet in a state while a program is in front.
+        /// Gets the rules that hold the pet in a state while a program is in front. <see langword="null"/> in files from
+        /// before they were kept in one place; then the lists above and <see cref="CustomRules"/> are turned into rules.
+        /// </summary>
+        public List<RuleFile?>? Rules { get; init; }
+
+        /// <summary>
+        /// Gets the rules for the other states of files from before all rules were kept in one place; only read.
         /// </summary>
         public List<RuleFile?>? CustomRules { get; init; }
 
@@ -262,11 +270,8 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
                 AutoHideWhenFullscreen = settings.AutoHideWhenFullscreen,
                 DetectCoveredMonitor = settings.DetectCoveredMonitor,
                 BlacklistedProcesses = [.. settings.BlacklistedProcesses],
-                DevProcesses = [.. settings.DevProcesses],
                 ScenariosEnabled = settings.ScenariosEnabled,
                 DisabledScenarios = [.. settings.DisabledScenarios],
-                MeetingProcesses = [.. settings.MeetingProcesses],
-                ChatProcesses = [.. settings.ChatProcesses],
                 ClockOutTime = settings.ClockOutTime,
                 Language = settings.Language.ToString(),
                 Theme = settings.Theme.ToString(),
@@ -279,7 +284,7 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
                 AutoSwitchPet = settings.AutoSwitchPet,
                 AutoSwitchPetInterval = settings.AutoSwitchPetInterval,
                 HiddenPets = [.. settings.HiddenPets],
-                CustomRules = [.. settings.CustomRules.Select(rule => new RuleFile { Process = rule.Process, State = rule.State.ToString() })],
+                Rules = [.. settings.Rules.Select(rule => new RuleFile { Process = rule.Process, State = rule.State.ToString() })],
             };
         }
 
@@ -301,11 +306,8 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
                 AutoHideWhenFullscreen = AutoHideWhenFullscreen ?? defaults.AutoHideWhenFullscreen,
                 DetectCoveredMonitor = DetectCoveredMonitor ?? defaults.DetectCoveredMonitor,
                 BlacklistedProcesses = BlacklistedProcesses ?? [],
-                DevProcesses = DevProcesses ?? [],
                 ScenariosEnabled = ScenariosEnabled ?? defaults.ScenariosEnabled,
                 DisabledScenarios = DisabledScenarios ?? [],
-                MeetingProcesses = MeetingProcesses ?? [],
-                ChatProcesses = ChatProcesses ?? [],
                 ClockOutTime = ClockOutTime ?? defaults.ClockOutTime,
                 Language = Enum.TryParse<AppLanguage>(Language, ignoreCase: true, out var language) && Enum.IsDefined(language)
                     ? language
@@ -327,20 +329,44 @@ public sealed class JsonSettingsStore(string directory, ILogger<JsonSettingsStor
                 AutoSwitchPet = AutoSwitchPet ?? defaults.AutoSwitchPet,
                 AutoSwitchPetInterval = AutoSwitchPetInterval ?? defaults.AutoSwitchPetInterval,
                 HiddenPets = HiddenPets ?? [],
-                CustomRules = ParseCustomRules(),
+                Rules = ParseRules(),
             };
         }
 
         /// <summary>
-        /// Reads the rules one by one: a rule with a missing name, or a state that is unknown or not allowed, is left out
-        /// without spoiling the others or the file.
+        /// Reads the rules. A file from before all rules were kept in one place has none, and its lists and rules for the
+        /// other states are turned into rules instead, meeting applications first, then chat applications, development
+        /// tools and the rest, as a program is kept once and the first one wins: that is the order of importance the lists
+        /// had.
         /// </summary>
         /// <returns>The rules that could be read.</returns>
-        private ScenarioRule[] ParseCustomRules()
+        private ScenarioRule[] ParseRules()
+        {
+            if (Rules is not null)
+            {
+                return ParseRuleFiles(Rules);
+            }
+
+            return
+            [
+                .. (MeetingProcesses ?? []).Select(name => new ScenarioRule(name, PetState.Meeting)),
+                .. (ChatProcesses ?? []).Select(name => new ScenarioRule(name, PetState.Chatting)),
+                .. (DevProcesses ?? []).Select(name => new ScenarioRule(name, PetState.Coding)),
+                .. ParseRuleFiles(CustomRules ?? []),
+            ];
+        }
+
+        /// <summary>
+        /// Reads rules one by one: a rule with a missing name, or a state that is unknown, is left out without spoiling the
+        /// others or the file.
+        /// </summary>
+        /// <param name="files">The rules as stored.</param>
+        /// <returns>The rules that could be read.</returns>
+        private static ScenarioRule[] ParseRuleFiles(List<RuleFile?> files)
         {
             return
             [
-                .. (CustomRules ?? [])
+                .. files
                     .Where(rule => rule?.Process is not null
                         && Enum.TryParse<PetState>(rule.State, ignoreCase: true, out var state)
                         && Enum.IsDefined(state))

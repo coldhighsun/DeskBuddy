@@ -55,10 +55,10 @@ public class ScenarioSwitchesTests
     public void MatchCustomRule_ProgramWithRule_ReturnsItsState()
     {
         // Arrange
-        var switches = new ScenarioSwitches { CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)] };
+        var switches = new ScenarioSwitches { Rules = [new ScenarioRule("AcroRd32", PetState.Reading)] };
 
         // Assert
-        switches.MatchCustomRule("acrord32").Should().Be(PetState.Reading);
+        switches.MatchRule("acrord32").Should().Be(PetState.Reading);
     }
 
     /// <summary>
@@ -68,11 +68,11 @@ public class ScenarioSwitchesTests
     public void MatchCustomRule_OtherOrUnknownProgram_ReturnsNull()
     {
         // Arrange
-        var switches = new ScenarioSwitches { CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)] };
+        var switches = new ScenarioSwitches { Rules = [new ScenarioRule("AcroRd32", PetState.Reading)] };
 
         // Assert
-        switches.MatchCustomRule("notepad").Should().BeNull();
-        switches.MatchCustomRule(null).Should().BeNull();
+        switches.MatchRule("notepad").Should().BeNull();
+        switches.MatchRule(null).Should().BeNull();
     }
 
     /// <summary>
@@ -85,7 +85,7 @@ public class ScenarioSwitchesTests
         var rules = new[] { new ScenarioRule("app", PetState.Reading) };
 
         // Assert
-        new ScenarioSwitches { CustomRules = rules, IsEnabled = false }.MatchCustomRule("app").Should().BeNull();
-        new ScenarioSwitches { CustomRules = rules, Disabled = ["Reading"] }.MatchCustomRule("app").Should().BeNull();
+        new ScenarioSwitches { Rules = rules, IsEnabled = false }.MatchRule("app").Should().BeNull();
+        new ScenarioSwitches { Rules = rules, Disabled = ["Reading"] }.MatchRule("app").Should().BeNull();
     }
 }

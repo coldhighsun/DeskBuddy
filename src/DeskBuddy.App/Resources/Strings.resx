@@ -109,7 +109,7 @@
   <data name="ScenarioBuilding" xml:space="preserve"><value>编译器占满 CPU 时显示“加载中”</value></data>
   <data name="ScenarioBuildDone" xml:space="preserve"><value>构建结束时欢呼（无法判断成败）</value></data>
   <data name="ScenarioGitPush" xml:space="preserve"><value>git 与远程同步时寄快递</value></data>
-  <data name="ScenarioNightCoding" xml:space="preserve"><value>深夜连续开发数小时后喝咖啡</value></data>
+  <data name="ScenarioNightCoding" xml:space="preserve"><value>深夜开发时喝咖啡</value></data>
   <data name="ScenarioReading" xml:space="preserve"><value>开发后去浏览器查资料时戴眼镜</value></data>
   <data name="ScenarioWelcome" xml:space="preserve"><value>久别归来时挥手欢迎</value></data>
   <data name="ScenarioMeeting" xml:space="preserve"><value>会议软件在前台时戴耳机安静陪伴</value></data>
@@ -145,12 +145,9 @@
   <data name="RemarkFestive2" xml:space="preserve"><value>程序员节快乐！1024～</value></data>
   <data name="RemarkFestive3" xml:space="preserve"><value>圣诞快乐！</value></data>
   <data name="RemarkFestive4" xml:space="preserve"><value>新年快乐！恭喜发财～</value></data>
-  <data name="MeetingProcessesLabel" xml:space="preserve"><value>会议软件，如 Zoom</value></data>
-  <data name="ChatProcessesLabel" xml:space="preserve"><value>聊天软件，如 Weixin</value></data>
   <data name="RemarkWelcome" xml:space="preserve"><value>欢迎回来～</value></data>
   <data name="RemarkLowBattery" xml:space="preserve"><value>电量不多啦，快去充电～</value></data>
   <data name="RemarkNightCoding" xml:space="preserve"><value>夜深了，别熬太晚，早点休息哦～</value></data>
-  <data name="DevProcessesLabel" xml:space="preserve"><value>开发工具（前台且我在操作时算开发），如 Code</value></data>
   <data name="SettingsSystem" xml:space="preserve"><value>系统</value></data>
   <data name="AutoStart" xml:space="preserve"><value>开机自动启动</value></data>
   <data name="TrayUpdateTo" xml:space="preserve"><value>更新到 {0}</value></data>
@@ -257,16 +254,13 @@
   <data name="StateHintFestive" xml:space="preserve"><value>节日快乐</value></data>
   <data name="StateHintFall" xml:space="preserve"><value>从高处落下</value></data>
   <data name="StateHintGlide" xml:space="preserve"><value>慢慢飘落</value></data>
-  <data name="SettingsPrograms" xml:space="preserve"><value>识别程序</value></data>
-  <data name="ProgramsHint" xml:space="preserve"><value>每行一个进程名，不含空格；同一个进程只能放在一个列表里。</value></data>
+  <data name="SettingsPrograms" xml:space="preserve"><value>程序与状态</value></data>
+  <data name="ProgramsHint" xml:space="preserve"><value>程序在最前面时，让宠物保持你选的状态。一个程序只有一行，最多 {0} 行。</value></data>
   <data name="SettingsActions" xml:space="preserve"><value>动作</value></data>
   <data name="PetSupportNote" xml:space="preserve"><value>部分动作需要宠物自带对应动画，缺少时会用相近的动作代替。</value></data>
   <data name="ProcessNameHasSpace" xml:space="preserve"><value>进程名不能含空格：{0}</value></data>
   <data name="ProcessNameInOtherList" xml:space="preserve"><value>“{0}”已在“{1}”列表中</value></data>
   <data name="ProcessListFullscreen" xml:space="preserve"><value>全屏</value></data>
-  <data name="ProcessListDevelopment" xml:space="preserve"><value>开发工具</value></data>
-  <data name="ProcessListMeeting" xml:space="preserve"><value>会议软件</value></data>
-  <data name="ProcessListChat" xml:space="preserve"><value>聊天软件</value></data>
   <data name="ProcessesRemovedNotice" xml:space="preserve"><value>加载设置时，已移除以下不符合规则的进程名：</value></data>
   <data name="ProcessRemovedHasSpace" xml:space="preserve"><value>“{0}”含空格，已从{1}列表移除</value></data>
   <data name="ProcessRemovedInOtherList" xml:space="preserve"><value>“{0}”已在{2}列表中，已从{1}列表移除</value></data>
@@ -278,4 +272,17 @@
   <data name="DialogNo" xml:space="preserve"><value>否</value></data>
   <data name="DialogCancel" xml:space="preserve"><value>取消</value></data>
   <data name="DialogDontSave" xml:space="preserve"><value>不保存</value></data>
+  <data name="RuleAdd" xml:space="preserve"><value>添加程序</value></data>
+  <data name="RuleRemove" xml:space="preserve"><value>删除这一行</value></data>
+  <data name="RuleProcessTip" xml:space="preserve"><value>程序的进程名，不含 .exe，不含空格</value></data>
+  <data name="RuleDuplicate" xml:space="preserve"><value>“{0}”已在表中</value></data>
+  <data name="RuleStateFocus" xml:space="preserve"><value>专注</value></data>
+  <data name="RuleStateCoding" xml:space="preserve"><value>开发工具</value></data>
+  <data name="RuleStateReading" xml:space="preserve"><value>阅读</value></data>
+  <data name="RuleStateBuilding" xml:space="preserve"><value>构建</value></data>
+  <data name="RuleStateMeeting" xml:space="preserve"><value>会议软件</value></data>
+  <data name="RuleStateChatting" xml:space="preserve"><value>聊天软件</value></data>
+  <data name="ProgramsTooMany" xml:space="preserve"><value>“{0}”超出上限：最多 {1} 行</value></data>
+  <data name="ProgramNoName" xml:space="preserve"><value>请输入进程名（不含 .exe）：{0}</value></data>
+  <data name="ProcessListRules" xml:space="preserve"><value>程序与状态</value></data>
 </root>

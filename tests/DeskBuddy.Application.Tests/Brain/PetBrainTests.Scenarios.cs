@@ -68,7 +68,7 @@ public partial class PetBrainTests
     public void Tick_ProgramWithCustomRule_PetHoldsTheRulesState()
     {
         // Arrange
-        _switches.CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)];
+        _switches.Rules = [new ScenarioRule("AcroRd32", PetState.Reading)];
         _foreground.ProcessName = "AcroRd32";
 
         // Act
@@ -85,7 +85,7 @@ public partial class PetBrainTests
     public void Tick_RuleForMeetingApplication_MeetingWins()
     {
         // Arrange
-        _switches.CustomRules = [new ScenarioRule("Zoom", PetState.Focus)];
+        _switches.Rules = [new ScenarioRule("Zoom", PetState.Focus)];
         _foreground.ProcessName = "Zoom";
 
         // Act
