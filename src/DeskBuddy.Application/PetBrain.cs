@@ -140,8 +140,32 @@ public sealed class PetBrain(
         var load = Timed("system load", loadMonitor.GetSnapshot);
         var isStrained = loadPolicy.Update(load);
 
-        // A reminder held back while the pet could not speak is replaced by the next one rather than piling up, and
-        // is dropped once the user has taken a break, as it no longer applies.
+        UpdateSedentaryReminder(userIdle);
+        UpdateVisibility();
+        var scenes = ActOutScenarios(userIdle, load);
+        UpdateChatter(userIdle, scenes.Ambient);
+
+        if (messages.Update(suppressed: !_canSpeak))
+        {
+            MessageChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        var inputs = new PetInputs(
+            userIdle,
+            isStrained,
+            HasAlert: messages.Current is { IsCasual: false },
+            IsDeveloping: scenes.IsDeveloping,
+            Ambient: scenes.Ambient);
+        return stateMachine.Update(inputs);
+    }
+
+    /// <summary>
+    /// Queues the sit-too-long reminder when it is due. A reminder held back while the pet could not speak is replaced by
+    /// the next one rather than piling up, and is dropped once the user has taken a break, as it no longer applies.
+    /// </summary>
+    /// <param name="userIdle">How long the user has been away from the keyboard and mouse.</param>
+    private void UpdateSedentaryReminder(TimeSpan userIdle)
+    {
         var reminderDue = sedentary.Update(userIdle);
         if (reminderDue || sedentary.StreakDuration == TimeSpan.Zero)
         {
@@ -155,10 +179,16 @@ public sealed class PetBrain(
                 [MessageAction.SnoozeReminder, MessageAction.Dismiss],
                 sedentary.StreakDuration));
         }
+    }
 
-        // The pet hides for a full-screen application; no message is shown for that, for quieter situations such as
-        // Focus Assist, for as long as the pet is hidden, or while it is falling. Reminders are held back and shown
-        // once the pet is back or has landed; casual remarks are dropped, as they would be stale by then.
+    /// <summary>
+    /// Reads the full-screen state, hides or shows the pet for it, and works out whether the pet may speak now. The pet
+    /// hides for a full-screen application; no message is shown for that, for quieter situations such as Focus Assist, for
+    /// as long as the pet is hidden, or while it is falling. Reminders are held back and shown once the pet is back or has
+    /// landed; casual remarks are dropped, as they would be stale by then.
+    /// </summary>
+    private void UpdateVisibility()
+    {
         var isFalling = stateMachine.State.IsFalling();
         var level = Timed("full-screen check", fullscreenDetector.GetLevel);
         if (visibility.UpdateFullscreen(level == DoNotDisturbLevel.Fullscreen))
@@ -167,9 +197,17 @@ public sealed class PetBrain(
         }
 
         _canSpeak = visibility.IsVisible && level == DoNotDisturbLevel.None && !isFalling;
+    }
 
-        // What the user is doing and what is going on around them: some of it is acted out once, some for as long
-        // as it lasts. A one-off from the system (a welcome) wins over one from development work.
+    /// <summary>
+    /// Acts on what the user is doing and what is going on around them: some of it is acted out once, some for as long as
+    /// it lasts. A one-off from the system (a welcome) wins over one from development work.
+    /// </summary>
+    /// <param name="userIdle">How long the user has been away from the keyboard and mouse.</param>
+    /// <param name="load">The system load.</param>
+    /// <returns>Whether the user is developing, and the state to keep the pet in, if any.</returns>
+    private (bool IsDeveloping, PetState? Ambient) ActOutScenarios(TimeSpan userIdle, SystemLoadSnapshot load)
+    {
         var dev = Timed("development scenarios", () => devScenarios.Evaluate(userIdle, load));
         var canDisturb = _canSpeak && stateMachine.State is not (PetState.Drag or PetState.Alert or PetState.Sleep);
         var system = Timed("system scenarios", () => systemScenarios.Evaluate(userIdle, canDisturb));
@@ -193,9 +231,17 @@ public sealed class PetBrain(
         }
 
         var ambient = ScenarioCatalog.AmbientRanking.Pick([.. new[] { dev.Ambient, system.Ambient }.OfType<PetState>()]);
+        return (dev.IsDeveloping, ambient);
+    }
 
-        // A casual remark is only worth making when nothing else is on screen or waiting and the user is at the desk
-        // and not in a meeting or a chat.
+    /// <summary>
+    /// Queues a casual remark when one is due. It is only worth making when nothing else is on screen or waiting and the
+    /// user is at the desk and not in a meeting or a chat.
+    /// </summary>
+    /// <param name="userIdle">How long the user has been away from the keyboard and mouse.</param>
+    /// <param name="ambient">The state the pet is held in, if any.</param>
+    private void UpdateChatter(TimeSpan userIdle, PetState? ambient)
+    {
         var canSpeakUnprompted = _canSpeak
             && ambient != PetState.Meeting
             && ambient != PetState.Chatting
@@ -206,19 +252,6 @@ public sealed class PetBrain(
         {
             messages.Enqueue(new PetMessage(PetMessageKind.Chatter, [], Count: remark, Lifetime: ChatterLifetime));
         }
-
-        if (messages.Update(suppressed: !_canSpeak))
-        {
-            MessageChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        var inputs = new PetInputs(
-            userIdle,
-            isStrained,
-            HasAlert: messages.Current is { IsCasual: false },
-            IsDeveloping: dev.IsDeveloping,
-            Ambient: ambient);
-        return stateMachine.Update(inputs);
     }
 
     /// <summary>
