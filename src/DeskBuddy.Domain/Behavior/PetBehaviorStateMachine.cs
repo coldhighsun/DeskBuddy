@@ -116,127 +116,19 @@ public sealed class PetBehaviorStateMachine
     /// <returns>The state after the update.</returns>
     public PetState Update(PetInputs inputs)
     {
-        // A real fall lasts until it is over; a glide that is only being acted out (previewed) ends like any moment.
-        if (State == PetState.Drag || (State.IsFalling() && !_momentActive))
-        {
-            return State;
-        }
-
-        // An alert outranks sleep so that a user returning to the desk sees the pet already calling for attention.
-        if (inputs.HasAlert)
-        {
-            if (State != PetState.Alert)
-            {
-                Enter(PetState.Alert);
-            }
-
-            return State;
-        }
-
-        if (State == PetState.Alert)
-        {
-            Enter(PetState.Idle);
-        }
-
-        if (inputs.UserIdle >= _options.SleepAfter)
-        {
-            if (State != PetState.Sleep)
-            {
-                Enter(PetState.Sleep);
-            }
-
-            return State;
-        }
-
-        if (State == PetState.Sleep)
-        {
-            Enter(PetState.Idle);
-            return State;
-        }
-
-        // Crawling along the edges goes on until the window says it is over; only the above can cut it short.
-        if (State.IsCrawl())
-        {
-            return State;
-        }
-
-        // A hop is played out to its end, whenever that is; only the above can cut it short.
-        if (State == PetState.Hop)
+        if (TryHoldPriorityState(inputs))
         {
             return State;
         }
 
         var now = _timeProvider.GetUtcNow();
-        if ((State == PetState.Happy || _momentActive) && now < _stateEndsAt)
+        if (IsPlayingOut(now) || TryContinueStroll(inputs, now))
         {
             return State;
         }
 
-        // A short walk out of a state such as coding goes on until it is over or its state goes away.
-        if (_strollScene is { } strollScene)
+        if (TryHoldAmbient(inputs, now) || TryHoldTired(inputs) || TryHoldCoding(inputs, now))
         {
-            if (State == PetState.Walk && now < _stateEndsAt && SceneFor(inputs) == strollScene)
-            {
-                TryHop(now);
-                return State;
-            }
-
-            // Over: the branches below put the pet back into its state, or into the new one.
-            _strollScene = null;
-        }
-
-        if (inputs.Ambient is { } ambient)
-        {
-            if (State != ambient)
-            {
-                Enter(ambient);
-            }
-
-            _ambientState = ambient;
-            TryStartStroll(now);
-            return State;
-        }
-
-        if (_ambientState is { } previousAmbient)
-        {
-            _ambientState = null;
-            if (State == previousAmbient)
-            {
-                Enter(PetState.Idle);
-                return State;
-            }
-        }
-
-        if (inputs.IsSystemStrained)
-        {
-            if (State != PetState.Tired)
-            {
-                Enter(PetState.Tired);
-            }
-
-            return State;
-        }
-
-        if (State == PetState.Tired)
-        {
-            Enter(PetState.Idle);
-            return State;
-        }
-
-        if (inputs.IsDeveloping)
-        {
-            if (State != PetState.Coding)
-            {
-                Enter(PetState.Coding);
-            }
-
-            TryStartStroll(now);
-            return State;
-        }
-
-        if (State == PetState.Coding)
-        {
-            Enter(PetState.Idle);
             return State;
         }
 
@@ -252,6 +144,183 @@ public sealed class PetBehaviorStateMachine
         }
 
         return State;
+    }
+
+    /// <summary>
+    /// Holds the states nothing ordinary interrupts: being dragged or falling, an alert, and sleep.
+    /// </summary>
+    /// <param name="inputs">The current user presence, system condition and pending notices.</param>
+    /// <returns><see langword="true"/> if one of them holds the pet and the update is over.</returns>
+    private bool TryHoldPriorityState(PetInputs inputs)
+    {
+        // A real fall lasts until it is over; a glide that is only being acted out (previewed) ends like any moment.
+        if (State == PetState.Drag || (State.IsFalling() && !_momentActive))
+        {
+            return true;
+        }
+
+        // An alert outranks sleep so that a user returning to the desk sees the pet already calling for attention.
+        if (inputs.HasAlert)
+        {
+            if (State != PetState.Alert)
+            {
+                Enter(PetState.Alert);
+            }
+
+            return true;
+        }
+
+        if (State == PetState.Alert)
+        {
+            Enter(PetState.Idle);
+        }
+
+        if (inputs.UserIdle >= _options.SleepAfter)
+        {
+            if (State != PetState.Sleep)
+            {
+                Enter(PetState.Sleep);
+            }
+
+            return true;
+        }
+
+        if (State == PetState.Sleep)
+        {
+            Enter(PetState.Idle);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Lets a crawl, a hop or a moment be played out to its end; only what <see cref="TryHoldPriorityState"/> holds can
+    /// cut it short.
+    /// </summary>
+    /// <param name="now">The current time.</param>
+    /// <returns><see langword="true"/> if the pet is still in one of them.</returns>
+    private bool IsPlayingOut(DateTimeOffset now)
+    {
+        // Crawling along the edges goes on until the window says it is over, and a hop until it has been played to its end,
+        // whenever that is.
+        if (State.IsCrawl() || State == PetState.Hop)
+        {
+            return true;
+        }
+
+        return (State == PetState.Happy || _momentActive) && now < _stateEndsAt;
+    }
+
+    /// <summary>
+    /// Lets a short walk out of a state such as coding go on until it is over or its state goes away.
+    /// </summary>
+    /// <param name="inputs">The current user presence, system condition and pending notices.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns><see langword="true"/> if the stroll goes on.</returns>
+    private bool TryContinueStroll(PetInputs inputs, DateTimeOffset now)
+    {
+        if (_strollScene is not { } strollScene)
+        {
+            return false;
+        }
+
+        if (State == PetState.Walk && now < _stateEndsAt && SceneFor(inputs) == strollScene)
+        {
+            TryHop(now);
+            return true;
+        }
+
+        // Over: the checks that follow put the pet back into its state, or into the new one.
+        _strollScene = null;
+        return false;
+    }
+
+    /// <summary>
+    /// Holds the pet in the ambient state the inputs name, or lets it go when that state has ended.
+    /// </summary>
+    /// <param name="inputs">The current user presence, system condition and pending notices.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns><see langword="true"/> if the pet is held in, or has just been released from, an ambient state.</returns>
+    private bool TryHoldAmbient(PetInputs inputs, DateTimeOffset now)
+    {
+        if (inputs.Ambient is { } ambient)
+        {
+            if (State != ambient)
+            {
+                Enter(ambient);
+            }
+
+            _ambientState = ambient;
+            TryStartStroll(now);
+            return true;
+        }
+
+        if (_ambientState is { } previousAmbient)
+        {
+            _ambientState = null;
+            if (State == previousAmbient)
+            {
+                Enter(PetState.Idle);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Holds the pet in Tired while the system is strained, and lets it go when that is over.
+    /// </summary>
+    /// <param name="inputs">The current user presence, system condition and pending notices.</param>
+    /// <returns><see langword="true"/> if the pet is tired or has just stopped being.</returns>
+    private bool TryHoldTired(PetInputs inputs)
+    {
+        if (inputs.IsSystemStrained)
+        {
+            if (State != PetState.Tired)
+            {
+                Enter(PetState.Tired);
+            }
+
+            return true;
+        }
+
+        if (State == PetState.Tired)
+        {
+            Enter(PetState.Idle);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Holds the pet in Coding while the user is developing, and lets it go when that is over.
+    /// </summary>
+    /// <param name="inputs">The current user presence, system condition and pending notices.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns><see langword="true"/> if the pet is coding or has just stopped.</returns>
+    private bool TryHoldCoding(PetInputs inputs, DateTimeOffset now)
+    {
+        if (inputs.IsDeveloping)
+        {
+            if (State != PetState.Coding)
+            {
+                Enter(PetState.Coding);
+            }
+
+            TryStartStroll(now);
+            return true;
+        }
+
+        if (State == PetState.Coding)
+        {
+            Enter(PetState.Idle);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
