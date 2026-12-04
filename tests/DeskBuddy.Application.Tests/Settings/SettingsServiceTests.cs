@@ -316,21 +316,21 @@ public class SettingsServiceTests
     }
 
     /// <summary>
-    /// Loading settings that break the rules for the process lists takes the offending names out and says which.
+    /// Loading settings that break the rules for the programs takes the offending names out and says which.
     /// </summary>
     [Fact]
     public async Task InitializeAsync_ListsBreakingTheRules_AreFixedAndReported()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom", "Weixin"], BlacklistedProcesses = ["zoom", "Game", "My Game"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("Weixin", PetState.Chatting)], BlacklistedProcesses = ["zoom", "Game", "My Game"] };
 
         // Act
         await _service.InitializeAsync(TestContext.Current.CancellationToken);
 
         // Assert
         _service.Current.BlacklistedProcesses.Should().Equal("Game");
-        _service.Current.ChatProcesses.Should().NotContain("Weixin");
-        _service.RemovedAtLoad.Select(item => item.Name).Should().BeEquivalentTo(["Weixin", "zoom", "My Game"]);
+        _service.Current.Rules.Select(rule => rule.Process).Should().Equal("Zoom", "Weixin");
+        _service.RemovedAtLoad.Select(item => item.Name).Should().BeEquivalentTo(["zoom", "My Game"]);
     }
 
     /// <summary>
@@ -356,10 +356,9 @@ public class SettingsServiceTests
         await _service.InitializeAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await _service.UpdateAsync(s => s with { MeetingProcesses = ["Zoom", "Signal"], ChatProcesses = ["signal", "Weixin"] }, TestContext.Current.CancellationToken);
+        await _service.UpdateAsync(s => s with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("Signal", PetState.Meeting), new ScenarioRule("signal", PetState.Chatting)] }, TestContext.Current.CancellationToken);
 
         // Assert
-        _service.Current.MeetingProcesses.Should().Equal("Zoom", "Signal");
-        _service.Current.ChatProcesses.Should().Equal("Weixin");
+        _service.Current.Rules.Should().Equal(new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("Signal", PetState.Meeting));
     }
 }

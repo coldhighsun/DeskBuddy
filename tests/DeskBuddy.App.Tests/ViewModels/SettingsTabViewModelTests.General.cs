@@ -227,40 +227,6 @@ public partial class SettingsTabViewModelTests
     }
 
     /// <summary>
-    /// The tab shows the development tool list from the saved settings.
-    /// </summary>
-    [Fact]
-    public async Task Constructor_ShowsDevelopmentSettings()
-    {
-        // Arrange
-        _store.Stored = PetSettings.Default with { DevProcesses = ["Code", "zed"] };
-
-        // Act
-        await CreateAsync();
-
-        // Assert
-        _viewModel.DevProcessesText.Should().Be($"Code{Environment.NewLine}zed");
-    }
-
-    /// <summary>
-    /// The tool list is split into lines, cleaned up, and shown back in its cleaned-up form.
-    /// </summary>
-    [Fact]
-    public async Task DevProcesses_Edited_IsCleanedAndShownBack()
-    {
-        // Arrange
-        await CreateAsync();
-
-        // Act
-        _viewModel.DevProcessesText = $"Code.exe\r\n  zed \n\n code\r\n";
-        await _viewModel.TrySaveAsync();
-
-        // Assert
-        _settings.Current.DevProcesses.Should().Equal("Code", "zed");
-        _viewModel.DevProcessesText.Should().Be($"Code{Environment.NewLine}zed");
-    }
-
-    /// <summary>
     /// The tab lists every scenario and shows which ones are switched off.
     /// </summary>
     [Fact]

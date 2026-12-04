@@ -157,16 +157,16 @@ public class SettingsApplierTests
     /// The rules of the user reach the scenario switches the scenarios read them from.
     /// </summary>
     [Fact]
-    public async Task Changed_CustomRules_ReachTheScenarioSwitches()
+    public async Task Changed_Rules_ReachTheScenarioSwitches()
     {
         // Arrange
         _ = new SettingsApplier(_settings, _behavior, _sedentary, _visibility, _chatter, _devActivity, _scenarios, _meeting, _chat, _autoSwitch);
 
         // Act
-        await _settings.UpdateAsync(s => s with { CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)] }, TestContext.Current.CancellationToken);
+        await _settings.UpdateAsync(s => s with { Rules = [new ScenarioRule("AcroRd32", PetState.Reading)] }, TestContext.Current.CancellationToken);
 
         // Assert
-        _scenarios.MatchCustomRule("acrord32").Should().Be(PetState.Reading);
+        _scenarios.MatchRule("acrord32").Should().Be(PetState.Reading);
     }
 
     /// <summary>
@@ -210,13 +210,13 @@ public class SettingsApplierTests
     /// The chat applications in the settings reach the chat detection.
     /// </summary>
     [Fact]
-    public async Task Changed_ChatProcesses_UpdatesChatPolicy()
+    public async Task Changed_ChatRules_UpdateChatPolicy()
     {
         // Arrange
         _ = new SettingsApplier(_settings, _behavior, _sedentary, _visibility, _chatter, _devActivity, _scenarios, _meeting, _chat, _autoSwitch);
 
         // Act
-        await _settings.UpdateAsync(s => s with { ChatProcesses = ["Signal"] }, TestContext.Current.CancellationToken);
+        await _settings.UpdateAsync(s => s with { Rules = [new ScenarioRule("Signal", PetState.Chatting)] }, TestContext.Current.CancellationToken);
 
         // Assert
         _chat.IsChatting("Signal").Should().BeTrue();

@@ -109,6 +109,9 @@ public partial class PetBrainTests
     /// </summary>
     public PetBrainTests()
     {
+        // Noon, so the late-night scenario stays out of the way of the tests that do not look for it.
+        _clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        _clock.SetUtcNow(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         var behavior = new PetBehaviorOptions { SleepAfter = SleepAfter, MessageDuration = TimeSpan.FromSeconds(30) };
         var sedentary = new SedentaryOptions
         {
@@ -125,7 +128,7 @@ public partial class PetBrainTests
             _devActivity,
             new BuildActivityPolicy(behavior, _clock),
             new GitSyncPolicy(behavior, _clock),
-            new LateNightPolicy(behavior, _clock),
+            new LateNightPolicy(_clock),
             _switches,
             behavior);
         var systemScenarios = new SystemScenarios(

@@ -60,7 +60,7 @@ public class DevScenariosTests
             new DevActivityPolicy(_options, _clock) { Processes = PetSettings.DefaultDevProcesses },
             new BuildActivityPolicy(_options, _clock),
             new GitSyncPolicy(_options, _clock),
-            new LateNightPolicy(_options, _clock),
+            new LateNightPolicy(_clock),
             _switches,
             _options);
     }
@@ -77,7 +77,7 @@ public class DevScenariosTests
     {
         _foreground.ProcessName = foreground;
         _processes.Names = new HashSet<string>(processes, StringComparer.OrdinalIgnoreCase);
-        var result = _scenarios.Evaluate(TimeSpan.Zero, new SystemLoadSnapshot(cpu, 10));
+        var result = _scenarios.Evaluate(new SystemLoadSnapshot(cpu, 10));
         _clock.Advance(TimeSpan.FromSeconds(seconds));
         return result;
     }
@@ -306,29 +306,28 @@ public class DevScenariosTests
     }
 
     /// <summary>
-    /// A long session late at night makes the pet keep the user company, saying so once.
+    /// Developing late at night makes the pet keep the user company, saying so once.
     /// </summary>
     [Fact]
-    public void Evaluate_LongSessionAtNight_NightCodingWithOneRemark()
+    public void Evaluate_CodingAtNight_NightCodingWithOneRemark()
     {
         // Arrange
         _clock.SetUtcNow(new DateTimeOffset(2026, 10, 11, 23, 0, 0, TimeSpan.Zero));
         var results = new List<DevScenarioResult>();
 
         // Act
-        for (var minute = 0; minute < 150; minute++)
+        for (var minute = 0; minute < 5; minute++)
         {
             results.Add(Step("Code", [], seconds: 60));
         }
 
         // Assert
-        results[10].Ambient.Should().BeNull();
         results[^1].Ambient.Should().Be(PetState.NightCoding);
         results.Count(result => result.Remark == PetState.NightCoding).Should().Be(1);
     }
 
     /// <summary>
-    /// A build in the middle of a late-night session does not make the pet repeat its late-night remark afterwards.
+    /// A build in the middle of late-night work does not make the pet repeat its late-night remark afterwards.
     /// </summary>
     [Fact]
     public void Evaluate_BuildDuringNightSession_NightRemarkNotRepeated()
@@ -336,7 +335,7 @@ public class DevScenariosTests
         // Arrange
         _clock.SetUtcNow(new DateTimeOffset(2026, 10, 11, 23, 0, 0, TimeSpan.Zero));
         var results = new List<DevScenarioResult>();
-        for (var minute = 0; minute < 150; minute++)
+        for (var minute = 0; minute < 5; minute++)
         {
             results.Add(Step("Code", [], seconds: 60));
         }
@@ -352,14 +351,39 @@ public class DevScenariosTests
     }
 
     /// <summary>
-    /// The same session during the day is just coding.
+    /// Going back and forth between the editor and something else at night does not make the pet repeat its remark, but
+    /// it says it again once the cooldown is over.
     /// </summary>
     [Fact]
-    public void Evaluate_LongSessionByDay_NoNightCoding()
+    public void Evaluate_BackAndForthAtNight_RemarkRepeatsOnlyAfterTheCooldown()
+    {
+        // Arrange
+        _clock.SetUtcNow(new DateTimeOffset(2026, 10, 11, 23, 0, 0, TimeSpan.Zero));
+        var results = new List<DevScenarioResult>();
+
+        // Act
+        for (var round = 0; round < 5; round++)
+        {
+            results.AddRange(Run(30, "Code", []));
+            results.AddRange(Run(30, "chrome", []));
+        }
+
+        _clock.Advance(LateNightPolicy.RemarkCooldown);
+        results.AddRange(Run(30, "Code", []));
+
+        // Assert
+        results.Count(result => result.Remark == PetState.NightCoding).Should().Be(2);
+    }
+
+    /// <summary>
+    /// The same work during the day is just coding.
+    /// </summary>
+    [Fact]
+    public void Evaluate_CodingByDay_NoNightCoding()
     {
         // Act
         var results = new List<DevScenarioResult>();
-        for (var minute = 0; minute < 150; minute++)
+        for (var minute = 0; minute < 5; minute++)
         {
             results.Add(Step("Code", [], seconds: 60));
         }

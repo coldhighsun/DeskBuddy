@@ -5,7 +5,7 @@
 # DeskBuddy
 
 [![CI](https://github.com/coldhighsun/DeskBuddy/actions/workflows/ci.yml/badge.svg)](https://github.com/coldhighsun/DeskBuddy/actions/workflows/ci.yml)
-[![Unit tests: 1889](https://img.shields.io/badge/unit%20tests-1889-brightgreen)](tests)
+[![Unit tests: 1896](https://img.shields.io/badge/unit%20tests-1896-brightgreen)](tests)
 [![Latest Release](https://img.shields.io/github/v/release/coldhighsun/DeskBuddy)](https://github.com/coldhighsun/DeskBuddy/releases/latest)
 [![Latest Pre-release](https://img.shields.io/github/v/release/coldhighsun/DeskBuddy?include_prereleases&label=pre-release)](https://github.com/coldhighsun/DeskBuddy/releases)
 [![GitHub All Releases](https://img.shields.io/github/downloads/coldhighsun/DeskBuddy/total)](https://github.com/coldhighsun/DeskBuddy/releases)
@@ -38,11 +38,11 @@
 
 **它会注意你在做什么**
 
-只读取前台进程名，不读取窗口标题、命令行和按键内容。每一项反应都可以在设置里单独关闭，进程列表也可以修改。
+只读取前台进程名，不读取窗口标题、命令行和按键内容。每一项反应都可以在设置里单独关闭，识别的程序也可以修改。
 宠物只会表演自己有图片的情境，缺少的状态会回退到相近状态。
 
 - 开发：IDE、编辑器或终端在前台时坐到桌前敲代码；构建时显示加载转圈、结束时欢呼（无法判断构建成败）；
-  git 与远程同步时寄快递；深夜连续开发数小时后喝咖啡；刚写完代码就去查资料时戴上眼镜。
+  git 与远程同步时寄快递；深夜开发时喝咖啡；刚写完代码就去查资料时戴上眼镜。
 - 会议与聊天：会议软件（默认 Zoom、腾讯会议）在前台时戴上耳机安静陪着；聊天软件在前台时会陪着聊天。
 - 离开与电量：离开超过半小时再回来会挥手欢迎；用电池且电量低于 20% 时举着空电池，插上电源后开心充电。
 - 时间：饭点端起碗筷、到下班时间看表（默认 18:00，可改）、元旦／春节／程序员节／圣诞节戴派对帽，整点敲钟报时需要在设置里手动开启。

@@ -5,7 +5,7 @@
 # DeskBuddy
 
 [![CI](https://github.com/coldhighsun/DeskBuddy/actions/workflows/ci.yml/badge.svg)](https://github.com/coldhighsun/DeskBuddy/actions/workflows/ci.yml)
-[![Unit tests: 1889](https://img.shields.io/badge/unit%20tests-1889-brightgreen)](tests)
+[![Unit tests: 1896](https://img.shields.io/badge/unit%20tests-1896-brightgreen)](tests)
 [![Latest Release](https://img.shields.io/github/v/release/coldhighsun/DeskBuddy)](https://github.com/coldhighsun/DeskBuddy/releases/latest)
 [![Latest Pre-release](https://img.shields.io/github/v/release/coldhighsun/DeskBuddy?include_prereleases&label=pre-release)](https://github.com/coldhighsun/DeskBuddy/releases)
 [![GitHub All Releases](https://img.shields.io/github/downloads/coldhighsun/DeskBuddy/total)](https://github.com/coldhighsun/DeskBuddy/releases)
@@ -43,12 +43,12 @@ A desktop pet for work computers. It lives on your desktop, reacts to what you a
 **It notices what you are doing**
 
 Only the foreground process name is read, never window titles, command lines or keystrokes. Every reaction can be
-switched off in the settings, and the process lists are editable. A pet only acts out the situations it has pictures
+switched off in the settings, and the programs it recognizes are editable. A pet only acts out the situations it has pictures
 for; anything missing falls back to a similar state.
 
 - Developing: sits down and codes when an IDE, editor or terminal is in front; shows a loading ring while a build runs
   and cheers when it ends (it cannot tell whether the build succeeded); sends a parcel when git talks to a remote;
-  drinks coffee after hours of coding late at night; puts on glasses when you look something up right after coding.
+  drinks coffee while coding late at night; puts on glasses when you look something up right after coding.
 - Meetings and chat: wears a headset and stays quiet while a meeting application is in front (Zoom and Tencent Meeting
   by default), and chats along while a chat application is.
 - Away and power: waves when you come back after half an hour away; shows an empty battery below 20% on battery power

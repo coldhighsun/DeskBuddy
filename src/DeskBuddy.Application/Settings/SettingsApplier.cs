@@ -122,6 +122,17 @@ public sealed class SettingsApplier
     }
 
     /// <summary>
+    /// Tells whether a state has a detection of its own that reads its programs: development tools, meeting and chat
+    /// applications do, the other states of the rules are held by <see cref="ScenarioSwitches.MatchRule"/>.
+    /// </summary>
+    /// <param name="state">The state of a rule.</param>
+    /// <returns><see langword="true"/> if a detection of its own reads the programs of the state.</returns>
+    private static bool HasDetection(PetState state)
+    {
+        return state is PetState.Coding or PetState.Meeting or PetState.Chatting;
+    }
+
+    /// <summary>
     /// Copies the settings into the option objects.
     /// </summary>
     /// <param name="settings">The settings to copy.</param>
@@ -131,12 +142,12 @@ public sealed class SettingsApplier
         _sedentary.ReminderAfter = settings.SedentaryReminderAfter;
         _visibility.AutoHideEnabled = settings.AutoHideWhenFullscreen;
         _chatter.IsEnabled = settings.ChatterEnabled;
-        _devActivity.Processes = settings.DevProcesses;
+        _devActivity.Processes = settings.ProcessesFor(PetState.Coding);
         _scenarios.IsEnabled = settings.ScenariosEnabled;
         _scenarios.Disabled = settings.DisabledScenarios;
-        _scenarios.CustomRules = settings.CustomRules;
-        _meeting.Processes = settings.MeetingProcesses;
-        _chat.Processes = settings.ChatProcesses;
+        _scenarios.Rules = [.. settings.Rules.Where(rule => !HasDetection(rule.State))];
+        _meeting.Processes = settings.ProcessesFor(PetState.Meeting);
+        _chat.Processes = settings.ProcessesFor(PetState.Chatting);
         _behavior.ClockOutTime = settings.ClockOutTime;
         _behavior.StrollEnabled = settings.StrollWhileBusy;
         _behavior.ReactionsEnabled = settings.InteractionReactions;

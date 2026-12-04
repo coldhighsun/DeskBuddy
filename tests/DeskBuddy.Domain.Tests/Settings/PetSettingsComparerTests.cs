@@ -14,8 +14,8 @@ public class PetSettingsComparerTests
     public void Equals_SameValuesInDifferentLists_AreEqual()
     {
         // Arrange
-        var left = PetSettings.Default with { DevProcesses = ["code", "rider"] };
-        var right = PetSettings.Default with { DevProcesses = ["code", "rider"] };
+        var left = PetSettings.Default with { Rules = [new ScenarioRule("code", PetState.Coding), new ScenarioRule("rider", PetState.Coding)] };
+        var right = PetSettings.Default with { Rules = [new ScenarioRule("code", PetState.Coding), new ScenarioRule("rider", PetState.Coding)] };
 
         // Act
         var equal = PetSettingsComparer.Instance.Equals(left, right);
@@ -32,8 +32,8 @@ public class PetSettingsComparerTests
     public void Equals_ListsDiffer_AreNotEqual()
     {
         // Arrange
-        var left = PetSettings.Default with { ChatProcesses = ["wechat"] };
-        var right = PetSettings.Default with { ChatProcesses = ["slack"] };
+        var left = PetSettings.Default with { Rules = [new ScenarioRule("wechat", PetState.Chatting)] };
+        var right = PetSettings.Default with { Rules = [new ScenarioRule("slack", PetState.Chatting)] };
 
         // Act
         var equal = PetSettingsComparer.Instance.Equals(left, right);
@@ -49,8 +49,8 @@ public class PetSettingsComparerTests
     public void Equals_SameItemsInOtherOrder_AreNotEqual()
     {
         // Arrange
-        var left = PetSettings.Default with { MeetingProcesses = ["a", "b"] };
-        var right = PetSettings.Default with { MeetingProcesses = ["b", "a"] };
+        var left = PetSettings.Default with { Rules = [new ScenarioRule("a", PetState.Meeting), new ScenarioRule("b", PetState.Meeting)] };
+        var right = PetSettings.Default with { Rules = [new ScenarioRule("b", PetState.Meeting), new ScenarioRule("a", PetState.Meeting)] };
 
         // Act
         var equal = PetSettingsComparer.Instance.Equals(left, right);
@@ -94,7 +94,7 @@ public class PetSettingsComparerTests
             [nameof(PetSettings.AutoHideWhenFullscreen)] = baseline with { AutoHideWhenFullscreen = !baseline.AutoHideWhenFullscreen },
             [nameof(PetSettings.DetectCoveredMonitor)] = baseline with { DetectCoveredMonitor = !baseline.DetectCoveredMonitor },
             [nameof(PetSettings.BlacklistedProcesses)] = baseline with { BlacklistedProcesses = ["x"] },
-            [nameof(PetSettings.DevProcesses)] = baseline with { DevProcesses = ["x"] },
+            [nameof(PetSettings.Rules)] = baseline with { Rules = [new ScenarioRule("x", PetState.Focus)] },
             [nameof(PetSettings.ScenariosEnabled)] = baseline with { ScenariosEnabled = !baseline.ScenariosEnabled },
             [nameof(PetSettings.DisabledScenarios)] = baseline with { DisabledScenarios = [] },
             [nameof(PetSettings.Language)] = baseline with { Language = AppLanguage.En },
@@ -108,9 +108,6 @@ public class PetSettingsComparerTests
             [nameof(PetSettings.AutoSwitchPet)] = baseline with { AutoSwitchPet = !baseline.AutoSwitchPet },
             [nameof(PetSettings.AutoSwitchPetInterval)] = baseline with { AutoSwitchPetInterval = TimeSpan.FromHours(1) },
             [nameof(PetSettings.ClockOutTime)] = baseline with { ClockOutTime = baseline.ClockOutTime + TimeSpan.FromMinutes(10) },
-            [nameof(PetSettings.MeetingProcesses)] = baseline with { MeetingProcesses = ["x"] },
-            [nameof(PetSettings.ChatProcesses)] = baseline with { ChatProcesses = ["x"] },
-            [nameof(PetSettings.CustomRules)] = baseline with { CustomRules = [new ScenarioRule("x", PetState.Focus)] },
         };
         var properties = typeof(PetSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(property => property.Name);
 

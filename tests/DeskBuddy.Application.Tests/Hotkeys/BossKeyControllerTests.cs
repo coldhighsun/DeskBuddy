@@ -55,7 +55,7 @@ public class BossKeyControllerTests
                 new DevActivityPolicy(behavior, clock),
                 new BuildActivityPolicy(behavior, clock),
                 new GitSyncPolicy(behavior, clock),
-                new LateNightPolicy(behavior, clock),
+                new LateNightPolicy(clock),
                 new ScenarioSwitches(),
                 behavior),
             new SystemScenarios(

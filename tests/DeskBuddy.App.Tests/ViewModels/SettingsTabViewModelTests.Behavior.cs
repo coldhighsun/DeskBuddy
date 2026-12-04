@@ -178,64 +178,21 @@ public partial class SettingsTabViewModelTests
     }
 
     /// <summary>
-    /// The same process in two lists of the draft is refused for the list edited last, and saving waits for a fix.
+    /// When the settings failed to load nothing is applied, so nothing is saved for the table either.
     /// </summary>
     [Fact]
-    public async Task ChatProcesses_ClashWithMeetingDraft_IsRefusedAndBlocksSaving()
-    {
-        // Arrange
-        await CreateAsync();
-        _viewModel.MeetingProcessesText = "Zoom\r\nSignal";
-
-        // Act
-        _viewModel.ChatProcessesText = "Weixin\r\nSignal";
-        var saved = await _viewModel.TrySaveAsync();
-
-        // Assert
-        _viewModel.ChatProcessesError.Should().Contain("Signal");
-        _viewModel.CanSave.Should().BeFalse();
-        saved.Should().BeFalse();
-        _store.SaveCount.Should().Be(0);
-    }
-
-    /// <summary>
-    /// An update that finishes after a newer, invalid edit does not wipe the explanation of that edit.
-    /// </summary>
-    [Fact]
-    public async Task ChatProcesses_EarlierUpdateFinishesLate_KeepsErrorOfNewerEdit()
-    {
-        // Arrange
-        await CreateAsync();
-        var release = new TaskCompletionSource();
-        _store.SaveBlocker = release.Task;
-        _viewModel.ChatterEnabled = false;
-        _viewModel.ChatProcessesText = "Weixin";
-
-        // Act
-        _viewModel.ChatProcessesText = "Weixin\r\nMy Chat";
-        release.SetResult();
-        await WaitUntilAsync(() => _settings.Current.ChatProcesses.SequenceEqual(["Weixin"]));
-
-        // Assert
-        _viewModel.ChatProcessesError.Should().Contain("My Chat");
-    }
-
-    /// <summary>
-    /// When the settings failed to load nothing is applied, so nothing is said about the list either.
-    /// </summary>
-    [Fact]
-    public async Task ChatProcesses_SettingsFailedToLoad_NoErrorAndNothingApplied()
+    public async Task Programs_SettingsFailedToLoad_NothingApplied()
     {
         // Arrange
         _store.LoadException = new IOException("broken");
         await CreateAsync();
 
         // Act
-        _viewModel.ChatProcessesText = "Weixin\r\nSignal";
+        AddProgramRow("Mattermost", PetState.Chatting);
 
         // Assert
-        _viewModel.ChatProcessesError.Should().BeEmpty();
-        _settings.Current.ChatProcesses.Should().Equal(PetSettings.DefaultChatProcesses);
+        _settings.Current.Rules.Should().Equal(PetSettings.DefaultRules);
+        _viewModel.CanSave.Should().BeFalse();
     }
 
     /// <summary>
@@ -245,7 +202,7 @@ public partial class SettingsTabViewModelTests
     public async Task Constructor_NamesTakenOutAtLoad_AreExplained()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom", "My Meeting"], BlacklistedProcesses = ["zoom", "Game"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("My Meeting", PetState.Meeting)], BlacklistedProcesses = ["zoom", "Game"] };
 
         // Act
         await CreateAsync();
@@ -268,38 +225,38 @@ public partial class SettingsTabViewModelTests
     }
 
     /// <summary>
-    /// The note about names taken out at load goes on listing the lists the user has not edited, and drops the one that
-    /// was edited.
+    /// The note about names taken out at load goes on listing the full-screen names after the table was edited, and drops
+    /// the names taken out of the lists the table holds.
     /// </summary>
     [Fact]
-    public async Task ProcessListNotice_ListEdited_DropsOnlyThatListsNames()
+    public async Task ProcessListNotice_TableEdited_DropsOnlyTheNamesOfTheTable()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom", "My Meeting"], DevProcesses = ["Code", "My Editor"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("My Meeting", PetState.Meeting)], BlacklistedProcesses = ["Game", "My Game"] };
         await CreateAsync();
         var before = _viewModel.ProcessListNotice;
 
         // Act
-        _viewModel.MeetingProcessesText = "Teams";
+        AddProgramRow("Teams", PetState.Meeting);
 
         // Assert
-        before.Should().Contain("My Meeting").And.Contain("My Editor");
-        _viewModel.ProcessListNotice.Should().Contain("My Editor").And.NotContain("My Meeting");
+        before.Should().Contain("My Meeting").And.Contain("My Game");
+        _viewModel.ProcessListNotice.Should().Contain("My Game").And.NotContain("My Meeting");
     }
 
     /// <summary>
-    /// Editing the list a name stayed in also drops that name from the note, as it may no longer be in it.
+    /// Editing the table also drops a name that stayed in one of its lists, as it may no longer be in it.
     /// </summary>
     [Fact]
     public async Task ProcessListNotice_KeptInListEdited_DropsTheName()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom"], BlacklistedProcesses = ["zoom", "Game"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting)], BlacklistedProcesses = ["zoom", "Game"] };
         await CreateAsync();
         var before = _viewModel.ProcessListNotice;
 
         // Act
-        _viewModel.MeetingProcessesText = "Teams";
+        AddProgramRow("Teams", PetState.Meeting);
 
         // Assert
         before.Should().Contain("zoom");
@@ -307,35 +264,35 @@ public partial class SettingsTabViewModelTests
     }
 
     /// <summary>
-    /// Once every list that lost names has been edited the note is gone.
+    /// Once the table was edited the note about its lists is gone.
     /// </summary>
     [Fact]
-    public async Task ProcessListNotice_AllAffectedListsEdited_IsEmpty()
+    public async Task ProcessListNotice_TableEdited_IsEmptyWhenOnlyItsListsLostNames()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom", "My Meeting"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("My Meeting", PetState.Meeting)] };
         await CreateAsync();
 
         // Act
-        _viewModel.MeetingProcessesText = "Teams";
+        AddProgramRow("Teams", PetState.Meeting);
 
         // Assert
         _viewModel.ProcessListNotice.Should().BeEmpty();
     }
 
     /// <summary>
-    /// Editing a list that lost nothing leaves the note as it is.
+    /// Editing the full-screen list leaves the note about what the table's lists lost as it is.
     /// </summary>
     [Fact]
     public async Task ProcessListNotice_UnrelatedListEdited_IsKept()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom", "My Meeting"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("My Meeting", PetState.Meeting)] };
         await CreateAsync();
         var before = _viewModel.ProcessListNotice;
 
         // Act
-        _viewModel.ChatProcessesText = "Weixin";
+        _viewModel.BlacklistText = "Game";
 
         // Assert
         _viewModel.ProcessListNotice.Should().Be(before).And.NotBeEmpty();

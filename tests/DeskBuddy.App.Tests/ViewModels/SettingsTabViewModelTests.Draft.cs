@@ -93,7 +93,7 @@ public partial class SettingsTabViewModelTests
         var toggle = _viewModel.Scenarios.Single(item => item.State == PetState.GitPush);
         _viewModel.SelectedSize = PetSize.Large;
         _viewModel.SedentaryText = "abc";
-        _viewModel.MeetingProcessesText = "Zoom\r\nWeixin";
+        AddProgramRow("Teams2", PetState.Meeting);
         toggle.IsEnabled = false;
         _viewModel.AutoStart = true;
 
@@ -104,8 +104,7 @@ public partial class SettingsTabViewModelTests
         _viewModel.SelectedSize.Should().Be(PetSettings.Default.Size);
         _viewModel.SedentaryText.Should().Be("45");
         _viewModel.TimingError.Should().BeEmpty();
-        _viewModel.MeetingProcessesError.Should().BeEmpty();
-        _viewModel.MeetingProcessesText.Should().Be(string.Join(Environment.NewLine, PetSettings.DefaultMeetingProcesses));
+        _viewModel.Programs.Should().HaveCount(PetSettings.Default.Rules.Count).And.NotContain(row => row.Process == "Teams2");
         toggle.IsEnabled.Should().BeTrue();
         _viewModel.AutoStart.Should().BeFalse();
         _viewModel.HasUnsavedChanges.Should().BeFalse();
@@ -182,10 +181,10 @@ public partial class SettingsTabViewModelTests
     public async Task Revert_AfterEditingAListWithRemovedNames_ShowsTheNoticeAgain()
     {
         // Arrange
-        _store.Stored = PetSettings.Default with { MeetingProcesses = ["Zoom", "My Chat"] };
+        _store.Stored = PetSettings.Default with { Rules = [new ScenarioRule("Zoom", PetState.Meeting), new ScenarioRule("My Chat", PetState.Meeting)] };
         await CreateAsync();
         var noticeAtStart = _viewModel.ProcessListNotice;
-        _viewModel.MeetingProcessesText = "Teams";
+        AddProgramRow("Teams", PetState.Meeting);
         var noticeAfterEdit = _viewModel.ProcessListNotice;
 
         // Act
@@ -282,26 +281,6 @@ public partial class SettingsTabViewModelTests
         // Assert
         _viewModel.SaveError.Should().Contain(Strings.ErrorFileInUse);
         _viewModel.BossKeyError.Should().Contain("already in use");
-    }
-
-    /// <summary>
-    /// A setting changed elsewhere does not rewrite a box whose text already means the value, so typing is not disturbed.
-    /// </summary>
-    [Fact]
-    public async Task MeetingProcessesText_SettingsChangedElsewhere_KeepsWhatIsBeingTyped()
-    {
-        // Arrange
-        await CreateAsync();
-        _viewModel.MeetingProcessesText = "Zoom\r\n";
-        _viewModel.SleepText = " 12 ";
-
-        // Act
-        await _settings.UpdateAsync(settings => settings with { AutoCheckUpdates = false }, TestContext.Current.CancellationToken);
-
-        // Assert
-        _viewModel.MeetingProcessesText.Should().Be("Zoom\r\n");
-        _viewModel.SleepText.Should().Be(" 12 ");
-        _viewModel.AutoCheckUpdates.Should().BeFalse();
     }
 
     /// <summary>

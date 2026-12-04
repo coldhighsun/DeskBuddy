@@ -50,42 +50,6 @@ public sealed partial class SettingsTabViewModel
     private string _blacklistError = string.Empty;
 
     /// <summary>
-    /// Gets or sets the development tools, one process name per line.
-    /// </summary>
-    [ObservableProperty]
-    private string _devProcessesText = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the explanation shown when the list of development tools cannot be used; empty when it is fine.
-    /// </summary>
-    [ObservableProperty]
-    private string _devProcessesError = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the meeting applications, one process name per line.
-    /// </summary>
-    [ObservableProperty]
-    private string _meetingProcessesText = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the explanation shown when the list of meeting applications cannot be used; empty when it is fine.
-    /// </summary>
-    [ObservableProperty]
-    private string _meetingProcessesError = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the chat applications, one process name per line.
-    /// </summary>
-    [ObservableProperty]
-    private string _chatProcessesText = string.Empty;
-
-    /// <summary>
-    /// Gets or sets the explanation shown when the list of chat applications cannot be used; empty when it is fine.
-    /// </summary>
-    [ObservableProperty]
-    private string _chatProcessesError = string.Empty;
-
-    /// <summary>
     /// Applies the full-screen auto-hide choice.
     /// </summary>
     /// <param name="value">Whether the pet hides for full-screen applications.</param>
@@ -122,47 +86,11 @@ public sealed partial class SettingsTabViewModel
     }
 
     /// <summary>
-    /// Applies the edited list of meeting applications.
-    /// </summary>
-    /// <param name="value">The text entered, one process name per line.</param>
-    partial void OnMeetingProcessesTextChanged(string value)
-    {
-        if (!_refreshing)
-        {
-            ApplyProcessList(ProcessListKind.Meeting, value);
-        }
-    }
-
-    /// <summary>
-    /// Applies the edited list of chat applications.
-    /// </summary>
-    /// <param name="value">The text entered, one process name per line.</param>
-    partial void OnChatProcessesTextChanged(string value)
-    {
-        if (!_refreshing)
-        {
-            ApplyProcessList(ProcessListKind.Chat, value);
-        }
-    }
-
-    /// <summary>
     /// Gets or sets what was taken out of the process lists when the settings were loaded, for the user to know; empty
     /// if nothing was. Names drop out of it once the user edits their list or the one they stayed in.
     /// </summary>
     [ObservableProperty]
     private string _processListNotice = string.Empty;
-
-    /// <summary>
-    /// Applies the edited list of development tools.
-    /// </summary>
-    /// <param name="value">The text entered, one process name per line.</param>
-    partial void OnDevProcessesTextChanged(string value)
-    {
-        if (!_refreshing)
-        {
-            ApplyProcessList(ProcessListKind.Development, value);
-        }
-    }
 
     /// <summary>
     /// Applies an edited process list, unless a name is in another list; then it is not applied and the reason is shown
@@ -175,9 +103,10 @@ public sealed partial class SettingsTabViewModel
         var names = ProcessListRules.Clean(text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
         var check = ProcessListRules.Check(_editor.Draft, kind, names);
         var key = ProcessListEditKey(kind);
-        _processLists[kind].SetError(check.IsValid ? string.Empty : Describe(check));
-        _editor.SetError(key, check.IsValid ? null : Describe(check));
-        if (!check.IsValid)
+        var error = check.IsValid ? null : Describe(check);
+        _processLists[kind].SetError(error ?? string.Empty);
+        _editor.SetError(key, error);
+        if (error is not null)
         {
             return;
         }
@@ -187,7 +116,6 @@ public sealed partial class SettingsTabViewModel
         // The list in the draft changed, so what another list held back because of it may fit now.
         _editedLists.Add(kind);
         UpdateProcessListNotice();
-        RecheckProcessLists(kind);
     }
 
     /// <summary>
@@ -198,19 +126,6 @@ public sealed partial class SettingsTabViewModel
     private static string ProcessListEditKey(ProcessListKind kind)
     {
         return $"List.{kind}";
-    }
-
-    /// <summary>
-    /// Checks the lists held back by an error again after another list changed, as the change may have removed the
-    /// clash.
-    /// </summary>
-    /// <param name="changed">The list that was just applied.</param>
-    private void RecheckProcessLists(ProcessListKind changed)
-    {
-        foreach (var kind in ProcessListRules.All.Where(kind => kind != changed && _processLists[kind].GetError().Length > 0).ToList())
-        {
-            ApplyProcessList(kind, _processLists[kind].GetText());
-        }
     }
 
     /// <summary>

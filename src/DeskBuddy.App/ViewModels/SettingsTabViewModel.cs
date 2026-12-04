@@ -73,9 +73,6 @@ public sealed partial class SettingsTabViewModel : ObservableObject
         _processLists = new Dictionary<ProcessListKind, ProcessListBox>
         {
             [ProcessListKind.Fullscreen] = new(() => BlacklistText, text => BlacklistText = text, () => BlacklistError, error => BlacklistError = error),
-            [ProcessListKind.Development] = new(() => DevProcessesText, text => DevProcessesText = text, () => DevProcessesError, error => DevProcessesError = error),
-            [ProcessListKind.Meeting] = new(() => MeetingProcessesText, text => MeetingProcessesText = text, () => MeetingProcessesError, error => MeetingProcessesError = error),
-            [ProcessListKind.Chat] = new(() => ChatProcessesText, text => ChatProcessesText = text, () => ChatProcessesError, error => ChatProcessesError = error),
         };
 
         Scenarios =
@@ -143,6 +140,14 @@ public sealed partial class SettingsTabViewModel : ObservableObject
             scenario.Description = Strings.ScenarioLabel(scenario.State);
         }
 
+        foreach (var choice in ProgramStateChoices)
+        {
+            choice.Label = Strings.RuleStateName(choice.Value);
+        }
+
+        RebuildProgramGroups();
+        OnPropertyChanged(nameof(ProgramsHintText));
+
         // The size buttons carry their names too.
         _sizeChoicesFor = null;
         UpdateSizeChoices(_editor.Draft.PetName);
@@ -182,6 +187,17 @@ public sealed partial class SettingsTabViewModel : ObservableObject
     /// </returns>
     public async Task<bool> TrySaveAsync()
     {
+        // A program typed in the form but not added yet is added first, so it is not lost; if it cannot be, the reason
+        // is shown under the form and nothing is saved.
+        if (!string.IsNullOrWhiteSpace(NewProgramText))
+        {
+            AddProgram();
+            if (NewProgramError.Length > 0)
+            {
+                return false;
+            }
+        }
+
         if (!CanSave)
         {
             return false;
@@ -255,13 +271,15 @@ public sealed partial class SettingsTabViewModel : ObservableObject
         BossKeyError = string.Empty;
         AutoStartError = string.Empty;
         SaveError = string.Empty;
-        foreach (var kind in ProcessListRules.All)
+        foreach (var list in _processLists.Values)
         {
-            _processLists[kind].SetError(string.Empty);
+            list.SetError(string.Empty);
         }
 
         _editedLists.Clear();
         UpdateProcessListNotice();
+        NewProgramText = string.Empty;
+        NewProgramError = string.Empty;
 
         Refresh(_editor.Draft);
         NotifyUnsavedChanged();
@@ -340,9 +358,7 @@ public sealed partial class SettingsTabViewModel : ObservableObject
             AutoHideWhenFullscreen = settings.AutoHideWhenFullscreen;
             DetectCoveredMonitor = settings.DetectCoveredMonitor;
             ShowProcessList(ProcessListKind.Fullscreen, settings, keepTypedText);
-            ShowProcessList(ProcessListKind.Development, settings, keepTypedText);
-            ShowProcessList(ProcessListKind.Meeting, settings, keepTypedText);
-            ShowProcessList(ProcessListKind.Chat, settings, keepTypedText);
+            ShowPrograms(settings, keepTypedText);
             ScenariosEnabled = settings.ScenariosEnabled;
             SelectedLanguage = settings.Language;
             SelectedTheme = settings.Theme;

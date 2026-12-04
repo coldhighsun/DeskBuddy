@@ -202,15 +202,15 @@ public partial class SettingsTabViewModelTests
         loader.Available.Add(PetSettings.DefaultPetName);
         var pets = new InstalledPets(catalog, loader, _ => TestPicture);
         await CreateAsync(pets);
-        _viewModel.ChatProcessesText = "My Chat";
+        AddProgramRow("My Chat", PetState.Chatting);
 
         // Act
         catalog.Names = [PetSettings.DefaultPetName];
         await pets.RefreshAsync();
 
         // Assert
-        _viewModel.ChatProcessesText.Should().Be("My Chat");
-        _viewModel.ChatProcessesError.Should().NotBeEmpty();
+        _viewModel.NewProgramText.Should().Be("My Chat");
+        _viewModel.NewProgramError.Should().NotBeEmpty();
         _viewModel.SizeChoices.Should().OnlyContain(choice => choice.Width > 0);
     }
 

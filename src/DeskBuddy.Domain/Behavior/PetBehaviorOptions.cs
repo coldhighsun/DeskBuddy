@@ -41,12 +41,6 @@ public sealed class PetBehaviorOptions
     public TimeSpan MessageDuration { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Gets or sets how recently the user must have used keyboard or mouse for a development tool in front to count
-    /// as development work.
-    /// </summary>
-    public TimeSpan DevActiveWindow { get; set; } = TimeSpan.FromSeconds(30);
-
-    /// <summary>
     /// Gets or sets how long the conditions for development work must stay unmet before the pet gets up from its
     /// computer, so a quick look at a browser does not make it jump up and sit down again.
     /// </summary>
@@ -81,18 +75,6 @@ public sealed class PetBehaviorOptions
     /// Gets or sets the shortest time between two parcels for git traffic.
     /// </summary>
     public TimeSpan GitCooldown { get; set; } = TimeSpan.FromSeconds(30);
-
-    /// <summary>
-    /// Gets or sets how long the user must have been developing without a real break before the late-night remark and
-    /// look.
-    /// </summary>
-    public TimeSpan NightCodingAfter { get; set; } = TimeSpan.FromHours(2);
-
-    /// <summary>
-    /// Gets or sets how long the user must be away from development before the session counts as over, so that
-    /// looking something up in a browser or a short pause does not restart the count for the late-night remark.
-    /// </summary>
-    public TimeSpan DevSessionBreak { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Gets or sets how soon after developing a look in the browser counts as reading up on something.

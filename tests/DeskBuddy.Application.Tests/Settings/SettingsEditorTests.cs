@@ -87,11 +87,11 @@ public class SettingsEditorTests : IDisposable
     public void Set_BackToSavedValue_IsNotDirty()
     {
         // Arrange
-        var saved = _service.Current.ChatProcesses;
+        var saved = _service.Current.Rules;
 
         // Act
-        _editor.Set("chat", s => s with { ChatProcesses = ["other"] });
-        _editor.Set("chat", s => s with { ChatProcesses = [.. saved] });
+        _editor.Set("chat", s => s with { Rules = [new ScenarioRule("other", PetState.Chatting)] });
+        _editor.Set("chat", s => s with { Rules = [.. saved] });
 
         // Assert
         _editor.IsDirty.Should().BeFalse();

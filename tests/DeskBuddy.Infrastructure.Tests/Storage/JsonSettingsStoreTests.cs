@@ -83,11 +83,8 @@ public sealed class JsonSettingsStoreTests : IDisposable
             AutoHideWhenFullscreen = false,
             DetectCoveredMonitor = false,
             BlacklistedProcesses = ["Game", "Teams"],
-            DevProcesses = ["Code", "zed"],
             ScenariosEnabled = false,
             DisabledScenarios = ["BuildDone", "Reading"],
-            MeetingProcesses = ["Zoom", "Slack"],
-            ChatProcesses = ["Weixin", "Signal"],
             ClockOutTime = new TimeSpan(17, 30, 0),
             Language = AppLanguage.En,
             Theme = AppTheme.Dark,
@@ -99,7 +96,14 @@ public sealed class JsonSettingsStoreTests : IDisposable
             AutoSwitchPet = true,
             AutoSwitchPetInterval = TimeSpan.FromHours(3),
             HiddenPets = ["dog", "fox"],
-            CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading), new ScenarioRule("obs64", PetState.Focus)],
+            Rules =
+            [
+                new ScenarioRule("Zoom", PetState.Meeting),
+                new ScenarioRule("Weixin", PetState.Chatting),
+                new ScenarioRule("Code", PetState.Coding),
+                new ScenarioRule("AcroRd32", PetState.Reading),
+                new ScenarioRule("obs64", PetState.Focus),
+            ],
         };
 
         // Act
@@ -111,7 +115,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     /// <summary>
-    /// A file from before rules could be made has none, and a rule that cannot be read (no name, unknown state) is left
+    /// A file without any rules has none, and a rule that cannot be read (no name, unknown state) is left
     /// out without spoiling the others or the file.
     /// </summary>
     [Fact]
@@ -121,15 +125,15 @@ public sealed class JsonSettingsStoreTests : IDisposable
         await WriteRawAsync("""{"sleepAfter":"00:08:00"}""");
         var without = await _store.LoadAsync(TestContext.Current.CancellationToken);
         await WriteRawAsync("""
-            {"customRules":[{"process":"good","state":"reading"},{"state":"Focus"},{"process":"x","state":"Nope"},null,{"process":"y","state":"Focus"}]}
+            {"rules":[{"process":"good","state":"reading"},{"state":"Focus"},{"process":"x","state":"Nope"},null,{"process":"y","state":"Focus"}]}
             """);
 
         // Act
         var settings = await _store.LoadAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        without.CustomRules.Should().BeEmpty();
-        settings.CustomRules.Should().Equal(new ScenarioRule("good", PetState.Reading), new ScenarioRule("y", PetState.Focus));
+        without.Rules.Should().BeEmpty();
+        settings.Rules.Should().Equal(new ScenarioRule("good", PetState.Reading), new ScenarioRule("y", PetState.Focus));
     }
 
     /// <summary>
@@ -244,37 +248,88 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     /// <summary>
-    /// Once a settings file exists its lists are what the user has: a list missing from it is empty, not the default
-    /// one, so an older file never gets new default entries that could clash with its own lists.
+    /// A file from before the lists and the custom rules were merged is read into one list of rules, in the order of the
+    /// old priority (meeting, chat, development, the rest), so a program in several lists keeps the state it had.
     /// </summary>
     [Fact]
-    public async Task LoadAsync_FileWithoutChatList_ChatListIsEmptyAndOthersAreKept()
+    public async Task LoadAsync_LegacyLists_BecomeRulesInTheOldPriorityOrder()
     {
         // Arrange
-        await WriteRawAsync("""{"meetingProcesses":["Zoom","Weixin"]}""");
+        await WriteRawAsync("""
+            {"devProcesses":["Code","Weixin"],"meetingProcesses":["Zoom"],"chatProcesses":["Weixin"],
+             "customRules":[{"process":"AcroRd32","state":"Reading"}]}
+            """);
 
         // Act
         var settings = await _store.LoadAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        settings.ChatProcesses.Should().BeEmpty();
-        settings.MeetingProcesses.Should().Equal("Zoom", "Weixin");
-        settings.DevProcesses.Should().BeEmpty();
+        settings.Rules.Should().Equal(
+            new ScenarioRule("Zoom", PetState.Meeting),
+            new ScenarioRule("Weixin", PetState.Chatting),
+            new ScenarioRule("Code", PetState.Coding),
+            new ScenarioRule("AcroRd32", PetState.Reading));
     }
 
     /// <summary>
-    /// Without a settings file the defaults apply, lists included.
+    /// Once a settings file exists its rules are what the user has: a file with no rules and no old lists has none, not the
+    /// default ones, so an older file never gets new default entries.
     /// </summary>
     [Fact]
-    public async Task LoadAsync_NoFile_ListsAreTheDefaultOnes()
+    public async Task LoadAsync_FileWithoutRules_HasNoRules()
+    {
+        // Arrange
+        await WriteRawAsync("""{"sleepAfter":"00:08:00"}""");
+
+        // Act
+        var settings = await _store.LoadAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        settings.Rules.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A file that has the rules wins over any old lists left in it.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_RulesAndLegacyLists_UsesTheRules()
+    {
+        // Arrange
+        await WriteRawAsync("""{"rules":[{"process":"Zoom","state":"Meeting"}],"devProcesses":["Code"]}""");
+
+        // Act
+        var settings = await _store.LoadAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        settings.Rules.Should().Equal(new ScenarioRule("Zoom", PetState.Meeting));
+    }
+
+    /// <summary>
+    /// Settings are saved in the new format only: the old lists are not written again.
+    /// </summary>
+    [Fact]
+    public async Task SaveAsync_Default_WritesRulesAndNoLegacyLists()
+    {
+        // Act
+        await _store.SaveAsync(PetSettings.Default, TestContext.Current.CancellationToken);
+        var json = await File.ReadAllTextAsync(DataPath, TestContext.Current.CancellationToken);
+
+        // Assert
+        json.Should().Contain("\"rules\"");
+        json.Should().NotContainAny("devProcesses", "meetingProcesses", "chatProcesses", "customRules");
+    }
+
+    /// <summary>
+    /// Without a settings file the defaults apply, rules included.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_NoFile_RulesAreTheDefaultOnes()
     {
         // Act
         var settings = await _store.LoadAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        settings.ChatProcesses.Should().Equal(PetSettings.DefaultChatProcesses);
-        settings.MeetingProcesses.Should().Equal(PetSettings.DefaultMeetingProcesses);
-        settings.DevProcesses.Should().Equal(PetSettings.DefaultDevProcesses);
+        settings.Rules.Should().Equal(PetSettings.DefaultRules);
     }
 
     /// <summary>
@@ -283,9 +338,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
     private static PetSettings DefaultsWithoutLists => PetSettings.Default with
     {
         BlacklistedProcesses = [],
-        DevProcesses = [],
-        MeetingProcesses = [],
-        ChatProcesses = [],
+        Rules = [],
         DisabledScenarios = [],
     };
 

@@ -117,7 +117,7 @@ public class SystemScenariosTests
     public void Evaluate_ProgramWithCustomRule_ReportsItsState()
     {
         // Arrange
-        _switches.CustomRules = [new ScenarioRule("AcroRd32", PetState.Reading)];
+        _switches.Rules = [new ScenarioRule("AcroRd32", PetState.Reading)];
         _foreground.ProcessName = "AcroRd32";
 
         // Act
@@ -153,7 +153,7 @@ public class SystemScenariosTests
     public void Evaluate_RuleForMeetingApplication_ReportsBothAndMeetingIsAmbient()
     {
         // Arrange
-        _switches.CustomRules = [new ScenarioRule("Zoom", PetState.Focus)];
+        _switches.Rules = [new ScenarioRule("Zoom", PetState.Focus)];
         _foreground.ProcessName = "Zoom";
 
         // Act
