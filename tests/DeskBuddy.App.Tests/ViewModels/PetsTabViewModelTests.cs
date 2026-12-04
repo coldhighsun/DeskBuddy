@@ -8,8 +8,11 @@ using DeskBuddy.Application.Abstractions;
 namespace DeskBuddy.App.Tests.ViewModels;
 
 /// <summary>
-/// Tests for <see cref="PetsTabViewModel"/>.
+/// Tests for <see cref="PetsTabViewModel"/>. They share the "InterfaceLanguage" collection with the tests that announce a
+/// change of language through the shared <c>LocalizedStrings</c>, which makes every live tab refresh its cards; run at the
+/// same time, that replaced cards in the middle of a test.
 /// </summary>
+[Collection("InterfaceLanguage")]
 public partial class PetsTabViewModelTests
 {
     /// <summary>
