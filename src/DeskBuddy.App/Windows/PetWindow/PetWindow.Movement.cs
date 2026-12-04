@@ -54,11 +54,7 @@ public partial class PetWindow
             VisualTreeHelper.GetDpi(this).DpiScaleY,
             (_workArea.Top, _workArea.Bottom));
 
-        var bounds = new MovementBounds(
-            _workArea.Left,
-            _workArea.Right - Width,
-            top,
-            bottom - Height);
+        var bounds = WorkAreaMath.BoundsFor(_workArea, top, bottom, Width, Height);
         return new MovementContext(
             CurrentPosition(),
             new Point2(Width, Height),

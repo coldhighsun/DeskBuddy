@@ -57,8 +57,7 @@ public partial class PetWindow
         // The pet lands on the taskbar line, which is the bottom of the work area.
         var bounds = CreateMovementContext().Bounds;
         var y = CurrentPosition().Y;
-        var thrownUp = throwVelocity.Y < 0;
-        if (!FreeFall.ShouldFall(y, bounds.MaxY, _options.FallMinHeight) && !thrownUp)
+        if (!FreeFall.ShouldStart(y, bounds.MaxY, _options.FallMinHeight, throwVelocity.Y))
         {
             return false;
         }
