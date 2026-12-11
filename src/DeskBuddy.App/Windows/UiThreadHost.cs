@@ -43,7 +43,7 @@ public sealed class UiThreadHost<T> : IDisposable
     /// <summary>
     /// Initializes a new instance of the <see cref="UiThreadHost{T}"/> class and starts the thread.
     /// </summary>
-    /// <param name="name">The name of the thread, for the debugger and for dumps.</param>
+    /// <param name="name">The name of the thread, for the debugger and the logs.</param>
     /// <param name="create">
     /// Makes the window; runs on the new thread. It shows the window itself if the window is to be shown.
     /// </param>

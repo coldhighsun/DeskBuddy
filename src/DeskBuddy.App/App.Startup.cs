@@ -91,7 +91,7 @@ public partial class App
             var petHost = await StartPetThreadAsync(pet, petFrames, brain, themeService, logger);
             var petVisibility = HookPetVisibility(petHost, brain);
 
-            StartStallMonitors(petHost, dataDirectory, logger);
+            StartStallMonitors(petHost, logger);
             settingsService.Changed += (_, settings) => petHost.Post(window => window.SetSize(settings.Size));
 
             CreatePetSwitching(petHost, petName);
@@ -227,24 +227,20 @@ public partial class App
     /// Starts the watchdogs of the application's thread and of the pet's thread.
     /// </summary>
     /// <param name="petHost">The host of the pet's thread.</param>
-    /// <param name="dataDirectory">The data directory; the stall dumps go below it.</param>
     /// <param name="logger">The application's logger.</param>
-    private void StartStallMonitors(UiThreadHost<PetWindow> petHost, string dataDirectory, ILogger logger)
+    private void StartStallMonitors(UiThreadHost<PetWindow> petHost, ILogger logger)
     {
-        var stallDumps = new StallDumpWriter(Path.Combine(dataDirectory, "dumps"), keep: 3, TimeProvider.System, logger);
         _stallMonitor = new UiStallMonitor(
             Dispatcher,
             logger,
             TimeProvider.System,
-            () => $"panel visible: {_panel?.IsVisible == true}",
-            stallDumps);
+            () => $"panel visible: {_panel?.IsVisible == true}");
         _stallMonitor.Start();
         _petStallMonitor = new UiStallMonitor(
             petHost.Dispatcher,
             logger,
             TimeProvider.System,
             () => $"pet window: {_petWindow?.Describe()}",
-            stallDumps,
             "pet thread");
         _petStallMonitor.Start();
     }
